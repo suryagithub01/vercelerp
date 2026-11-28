@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, PackageCheck, XCircle, Building2, Trash2 } from 'lucide-react';
+import { Plus, PackageCheck, XCircle, Building2, Trash2, MessageCircle } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import { openWhatsApp, buildPurchaseOrderMessage } from '../utils/whatsapp.js';
 
 export default function Suppliers() {
-  const { settings } = useAuth();
+  const { workspace, settings } = useAuth();
+  const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
   const cur = settings.currency_symbol || '₹';
 
   const [tab, setTab] = useState('pos');
@@ -183,23 +185,34 @@ export default function Suppliers() {
                     Incl. GST {cur}
                     {Number(po.tax_total).toFixed(2)}
                   </div>
-                  {po.status === 'ordered' && (
-                    <div className="mt-2 flex items-center justify-end gap-2">
+                  <div className="mt-2 flex flex-wrap items-center justify-end gap-1.5">
+                    {canWhatsApp && (
                       <button
-                        onClick={() => receivePo(po)}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        onClick={() => openWhatsApp(po.supplier_phone, buildPurchaseOrderMessage(po, settings))}
+                        className="px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        title="Send PO Order List directly to Supplier on WhatsApp"
                       >
-                        <PackageCheck className="w-3.5 h-3.5" /> Receive Stock
+                        <MessageCircle className="w-3.5 h-3.5" /> WhatsApp PO
                       </button>
-                      <button
-                        onClick={() => cancelPo(po)}
-                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
-                        title="Cancel PO"
-                      >
-                        <XCircle className="w-4 h-4" />
-                      </button>
-                    </div>
-                  )}
+                    )}
+                    {po.status === 'ordered' && (
+                      <>
+                        <button
+                          onClick={() => receivePo(po)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <PackageCheck className="w-3.5 h-3.5" /> Receive Stock
+                        </button>
+                        <button
+                          onClick={() => cancelPo(po)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                          title="Cancel PO"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">

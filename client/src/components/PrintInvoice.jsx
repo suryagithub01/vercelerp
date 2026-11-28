@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, X, FileText, Receipt } from 'lucide-react';
+import { Printer, X, FileText, Receipt, MessageCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { openWhatsApp, buildInvoiceMessage } from '../utils/whatsapp.js';
 
 export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose }) {
   const { settings } = useAuth();
@@ -44,6 +45,12 @@ export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose
             </button>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => openWhatsApp(invoice.customer_phone, buildInvoiceMessage(invoice, settings, false))}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold cursor-pointer"
+            >
+              <MessageCircle className="w-4 h-4" /> WhatsApp
+            </button>
             <button
               onClick={() => window.print()}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"

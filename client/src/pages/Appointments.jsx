@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Calendar, CheckCircle2, UserCheck, XCircle, Trash2 } from 'lucide-react';
+import { Plus, Calendar, CheckCircle2, UserCheck, XCircle, Trash2, MessageCircle } from 'lucide-react';
 import { api } from '../api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+import { openWhatsApp, buildAppointmentMessage } from '../utils/whatsapp.js';
 
 const STATUS_BADGE = {
   scheduled: 'bg-sky-100 text-sky-700',
@@ -11,6 +13,8 @@ const STATUS_BADGE = {
 };
 
 export default function Appointments() {
+  const { workspace, settings } = useAuth();
+  const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
   const [appointments, setAppointments] = useState([]);
   const [patients, setPatients] = useState([]);
   const [doctors, setDoctors] = useState([]);
@@ -149,6 +153,15 @@ export default function Appointments() {
                   </td>
                   <td className="px-5 py-3.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1">
+                      {canWhatsApp && (
+                        <button
+                          onClick={() => openWhatsApp(a.patient_phone, buildAppointmentMessage(a, settings))}
+                          className="px-2.5 py-1 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          title="Send Appointment Update on WhatsApp"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                        </button>
+                      )}
                       {a.status === 'scheduled' && (
                         <button
                           onClick={() => updateStatus(a.id, 'checked_in')}

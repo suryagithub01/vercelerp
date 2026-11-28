@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Printer, Receipt, IndianRupee, Trash2 } from 'lucide-react';
+import { Plus, Printer, Receipt, IndianRupee, Trash2, MessageCircle } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import PrintInvoice from '../components/PrintInvoice.jsx';
+import { openWhatsApp, buildInvoiceMessage } from '../utils/whatsapp.js';
 
 export default function Invoices({ draftFromRx, clearDraftFromRx }) {
   const { workspace, settings } = useAuth();
@@ -136,6 +137,7 @@ export default function Invoices({ draftFromRx, clearDraftFromRx }) {
 
   const canGst = workspace?.features?.gst_invoicing !== false;
   const canSlip = workspace?.features?.pos_slip !== false;
+  const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
 
   return (
     <div className="space-y-6">
@@ -263,6 +265,20 @@ export default function Invoices({ draftFromRx, clearDraftFromRx }) {
                           className="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <IndianRupee className="w-3.5 h-3.5" /> Pay
+                        </button>
+                      )}
+                      {canWhatsApp && (
+                        <button
+                          onClick={() =>
+                            openWhatsApp(
+                              inv.customer_phone,
+                              buildInvoiceMessage(inv, settings, inv.status !== 'paid')
+                            )
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                          title={inv.status !== 'paid' ? 'Send Payment Reminder on WhatsApp' : 'Send Slip / GST Bill on WhatsApp'}
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" /> {inv.status !== 'paid' ? 'Remind' : 'WhatsApp'}
                         </button>
                       )}
                       {canGst && (

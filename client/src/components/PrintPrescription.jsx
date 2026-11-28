@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Printer, X, Stethoscope } from 'lucide-react';
+import { Printer, X, Stethoscope, MessageCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { openWhatsApp, buildPrescriptionMessage } from '../utils/whatsapp.js';
 
 const BORDER_COLOR = {
   teal: 'border-teal-600 text-teal-700',
@@ -42,6 +43,12 @@ export default function PrintPrescription({ prescription, onClose }) {
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-slate-700">Prescription Preview — {prescription.rx_number}</span>
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => openWhatsApp(prescription.patient_phone, buildPrescriptionMessage(prescription, settings))}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" /> WhatsApp Rx
+              </button>
               <button
                 onClick={() => window.print()}
                 className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold cursor-pointer"

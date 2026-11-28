@@ -1,14 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Printer, CheckCircle, Receipt, Trash2, Pill } from 'lucide-react';
+import { Plus, Printer, CheckCircle, Receipt, Trash2, Pill, MessageCircle } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import PrintPrescription from '../components/PrintPrescription.jsx';
+import { openWhatsApp, buildPrescriptionMessage } from '../utils/whatsapp.js';
 
 export default function Prescriptions({ onBillPrescription }) {
-  const { user, workspace } = useAuth();
+  const { user, workspace, settings } = useAuth();
   // If doctor/clinic has NO medical shop (inventory feature turned OFF), hide all medical inventory controls
   const hasPharmacy = workspace?.features?.inventory !== false;
+  const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
 
   const [prescriptions, setPrescriptions] = useState([]);
   const [patients, setPatients] = useState([]);
@@ -177,6 +179,15 @@ export default function Prescriptions({ onBillPrescription }) {
                 >
                   <Receipt className="w-3.5 h-3.5" /> Bill Patient
                 </button>
+                {canWhatsApp && (
+                  <button
+                    onClick={() => openWhatsApp(rx.patient_phone, buildPrescriptionMessage(rx, settings))}
+                    className="px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    title="Send Prescription to Patient on WhatsApp"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp Rx
+                  </button>
+                )}
                 <button
                   onClick={() => setPrintRx(rx)}
                   className="px-3 py-1.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"

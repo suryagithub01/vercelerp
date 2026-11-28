@@ -28,6 +28,7 @@ const FEATURE_META = {
   suppliers: { label: 'Suppliers & Purchase Orders', desc: 'Vendor directory, POs & stock receiving' },
   gst_invoicing: { label: 'A4 GST Tax Invoices', desc: 'Full CGST/SGST tax invoicing & payments' },
   pos_slip: { label: '80mm Thermal POS Slips', desc: 'Compact counter receipt printing' },
+  whatsapp_alerts: { label: '1-Click WhatsApp Sharing', desc: 'Send POs to suppliers, Appointment/Rx updates & GST Slips on WhatsApp' },
   analytics: { label: 'Dashboard Charts & Analytics', desc: 'Revenue trends & category charts' },
   expiry_alerts: { label: 'Batch & Expiry Alerts', desc: 'Low-stock & 30-day expiry warnings' },
   team_management: { label: 'Multi-User Team Access', desc: 'Add/manage staff, cashiers, or doctors' },

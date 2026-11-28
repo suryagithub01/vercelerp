@@ -112,6 +112,7 @@ export function defaultFeaturesFor(category, plan = 'Growth') {
       suppliers: !isStarter,
       gst_invoicing: true,
       pos_slip: true,
+      whatsapp_alerts: true,
       analytics: !isStarter,
       expiry_alerts: !isStarter,
       team_management: !isStarter,
