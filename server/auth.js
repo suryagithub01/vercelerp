@@ -19,22 +19,26 @@ export async function requireAuth(req, res, next) {
   }
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const user = await db.get(
-      'SELECT id, workspace_id, name, email, role, specialization, phone, active FROM users WHERE id = ?',
-      [payload.id]
-    );
+    const requestedWsId =
+      payload.role === 'super_admin' && req.headers['x-workspace-id']
+        ? Number(req.headers['x-workspace-id'])
+        : payload.workspace_id;
+
+    // Run user + workspace lookups in parallel (cuts auth latency in half!)
+    const [user, ws] = await Promise.all([
+      db.get(
+        'SELECT id, workspace_id, name, email, role, specialization, phone, active FROM users WHERE id = ?',
+        [payload.id]
+      ),
+      requestedWsId ? db.get('SELECT * FROM workspaces WHERE id = ?', [requestedWsId]) : Promise.resolve(null),
+    ]);
+
     if (!user || !Number(user.active)) {
       return res.status(401).json({ error: 'Account inactive or not found' });
     }
     req.user = user;
 
-    let activeWsId = user.workspace_id;
-    if (user.role === 'super_admin' && req.headers['x-workspace-id']) {
-      activeWsId = Number(req.headers['x-workspace-id']);
-    }
-
-    if (activeWsId) {
-      const ws = await db.get('SELECT * FROM workspaces WHERE id = ?', [activeWsId]);
+    if (requestedWsId) {
       if (!ws) {
         return res.status(404).json({ error: 'Workspace not found' });
       }

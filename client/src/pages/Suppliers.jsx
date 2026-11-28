@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, PackageCheck, XCircle, Building2, Trash2, MessageCircle } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import { openWhatsApp, buildPurchaseOrderMessage } from '../utils/whatsapp.js';
@@ -11,9 +11,9 @@ export default function Suppliers() {
   const cur = settings.currency_symbol || '₹';
 
   const [tab, setTab] = useState('pos');
-  const [suppliers, setSuppliers] = useState([]);
-  const [pos, setPos] = useState([]);
-  const [inventory, setInventory] = useState([]);
+  const [suppliers, setSuppliers] = useState(() => getCachedApi('/procurement/suppliers') || []);
+  const [pos, setPos] = useState(() => getCachedApi('/procurement/purchase-orders') || []);
+  const [inventory, setInventory] = useState(() => getCachedApi('/inventory') || getCachedApi('/inventory?') || []);
 
   const [supModal, setSupModal] = useState(false);
   const [supForm, setSupForm] = useState({ name: '', contact_person: '', phone: '', email: '', gstin: '', address: '' });

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { useAuth } from './context/AuthContext.jsx';
+import { prefetchEndpoints } from './api.js';
 import Landing from './pages/Landing.jsx';
 
 const Layout = lazy(() => import('./components/Layout.jsx'));
@@ -31,6 +32,26 @@ export default function App() {
   useEffect(() => {
     setActiveTab('dashboard');
     setDraftFromRx(null);
+    // Warm core tabs & chunks in background so switching tabs feels instantaneous
+    if (workspace?.id) {
+      const isHcWs = workspace.category === 'healthcare';
+      const paths = ['/dashboard', '/inventory?', '/invoices', '/procurement/suppliers', '/procurement/purchase-orders'];
+      if (isHcWs) {
+        paths.push('/patients', '/appointments', '/prescriptions');
+      }
+      const timer = setTimeout(() => {
+        prefetchEndpoints(paths);
+        import('./pages/Inventory.jsx');
+        import('./pages/Invoices.jsx');
+        import('./pages/Suppliers.jsx');
+        if (isHcWs) {
+          import('./pages/Patients.jsx');
+          import('./pages/Appointments.jsx');
+          import('./pages/Prescriptions.jsx');
+        }
+      }, 250);
+      return () => clearTimeout(timer);
+    }
   }, [workspace?.id]);
 
   if (loading) {

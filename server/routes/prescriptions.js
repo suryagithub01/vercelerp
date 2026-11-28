@@ -18,18 +18,34 @@ async function hydratePrescription(rx) {
 }
 
 router.get('/', async (req, res) => {
-  const rows = await db.all(
-    `SELECT pr.*, p.name as patient_name, p.patient_code, p.dob as patient_dob, p.gender as patient_gender,
-            p.phone as patient_phone, p.allergies as patient_allergies,
-            u.name as doctor_name, u.specialization as doctor_specialization
-     FROM prescriptions pr
-     JOIN patients p ON p.id = pr.patient_id
-     JOIN users u ON u.id = pr.doctor_id
-     WHERE pr.workspace_id = ?
-     ORDER BY pr.id DESC`,
-    [req.workspaceId]
-  );
-  res.json(await Promise.all(rows.map(hydratePrescription)));
+  const [rows, allItems] = await Promise.all([
+    db.all(
+      `SELECT pr.*, p.name as patient_name, p.patient_code, p.dob as patient_dob, p.gender as patient_gender,
+              p.phone as patient_phone, p.allergies as patient_allergies,
+              u.name as doctor_name, u.specialization as doctor_specialization
+       FROM prescriptions pr
+       JOIN patients p ON p.id = pr.patient_id
+       JOIN users u ON u.id = pr.doctor_id
+       WHERE pr.workspace_id = ?
+       ORDER BY pr.id DESC`,
+      [req.workspaceId]
+    ),
+    db.all(
+      `SELECT pi.*, i.sku, i.selling_price, i.gst_rate, i.quantity as stock_available, i.unit
+       FROM prescription_items pi
+       JOIN prescriptions pr ON pr.id = pi.prescription_id
+       LEFT JOIN inventory i ON i.id = pi.inventory_id
+       WHERE pr.workspace_id = ?`,
+      [req.workspaceId]
+    ),
+  ]);
+  const itemsByRx = new Map();
+  for (const it of allItems) {
+    const k = Number(it.prescription_id);
+    if (!itemsByRx.has(k)) itemsByRx.set(k, []);
+    itemsByRx.get(k).push(it);
+  }
+  res.json(rows.map((r) => ({ ...r, items: itemsByRx.get(Number(r.id)) || [] })));
 });
 
 router.post('/', async (req, res) => {

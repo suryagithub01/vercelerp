@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Calendar, CheckCircle2, UserCheck, XCircle, Trash2, MessageCircle } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import { openWhatsApp, buildAppointmentMessage } from '../utils/whatsapp.js';
@@ -15,9 +15,9 @@ const STATUS_BADGE = {
 export default function Appointments() {
   const { workspace, settings } = useAuth();
   const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
-  const [appointments, setAppointments] = useState([]);
-  const [patients, setPatients] = useState([]);
-  const [doctors, setDoctors] = useState([]);
+  const [appointments, setAppointments] = useState(() => getCachedApi('/appointments') || []);
+  const [patients, setPatients] = useState(() => getCachedApi('/patients') || []);
+  const [doctors, setDoctors] = useState(() => getCachedApi('/auth/doctors') || []);
   const [statusFilter, setStatusFilter] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({

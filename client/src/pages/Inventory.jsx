@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Search, ArrowUpDown, Pencil, Trash2, History, Package, X } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 
@@ -70,9 +70,9 @@ export default function Inventory() {
   };
 
   const [tab, setTab] = useState('stock');
-  const [items, setItems] = useState([]);
-  const [movements, setMovements] = useState([]);
-  const [suppliers, setSuppliers] = useState([]);
+  const [items, setItems] = useState(() => getCachedApi('/inventory?') || []);
+  const [movements, setMovements] = useState(() => getCachedApi('/inventory/movements') || []);
+  const [suppliers, setSuppliers] = useState(() => getCachedApi('/procurement/suppliers') || []);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All');
   const [alertFilter, setAlertFilter] = useState('');

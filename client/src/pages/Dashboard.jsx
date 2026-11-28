@@ -21,20 +21,26 @@ import {
   Pie,
   Cell,
 } from 'recharts';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 
 const PIE_COLORS = ['#0d9488', '#4f46e5', '#f59e0b', '#ec4899', '#10b981'];
 
 export default function Dashboard({ setActiveTab }) {
   const { workspace, settings } = useAuth();
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState(() => getCachedApi('/dashboard'));
+  const [loading, setLoading] = useState(() => !getCachedApi('/dashboard'));
   const cur = settings.currency_symbol || '₹';
   const isHc = workspace?.category === 'healthcare';
 
   useEffect(() => {
-    setLoading(true);
+    const cached = getCachedApi('/dashboard');
+    if (cached) {
+      setData(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     api('/dashboard')
       .then(setData)
       .finally(() => setLoading(false));

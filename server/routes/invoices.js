@@ -25,16 +25,32 @@ router.get('/', async (req, res) => {
     clauses.push('inv.status = ?');
     params.push(status);
   }
-  const rows = await db.all(
-    `SELECT inv.*, p.patient_code, u.name as created_by_name
-     FROM invoices inv
-     LEFT JOIN patients p ON p.id = inv.patient_id
-     LEFT JOIN users u ON u.id = inv.created_by
-     WHERE ${clauses.join(' AND ')}
-     ORDER BY inv.id DESC`,
-    params
-  );
-  res.json(await Promise.all(rows.map(hydrateInvoice)));
+  const [rows, allItems] = await Promise.all([
+    db.all(
+      `SELECT inv.*, p.patient_code, u.name as created_by_name
+       FROM invoices inv
+       LEFT JOIN patients p ON p.id = inv.patient_id
+       LEFT JOIN users u ON u.id = inv.created_by
+       WHERE ${clauses.join(' AND ')}
+       ORDER BY inv.id DESC`,
+      params
+    ),
+    db.all(
+      `SELECT ii.*, i.sku
+       FROM invoice_items ii
+       JOIN invoices inv ON inv.id = ii.invoice_id
+       LEFT JOIN inventory i ON i.id = ii.inventory_id
+       WHERE inv.workspace_id = ?`,
+      [req.workspaceId]
+    ),
+  ]);
+  const itemsByInv = new Map();
+  for (const it of allItems) {
+    const k = Number(it.invoice_id);
+    if (!itemsByInv.has(k)) itemsByInv.set(k, []);
+    itemsByInv.get(k).push(it);
+  }
+  res.json(rows.map((r) => ({ ...r, items: itemsByInv.get(Number(r.id)) || [] })));
 });
 
 router.post('/', async (req, res) => {

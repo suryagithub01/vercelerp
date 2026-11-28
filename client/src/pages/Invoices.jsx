@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Printer, Receipt, IndianRupee, Trash2, MessageCircle } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import PrintInvoice from '../components/PrintInvoice.jsx';
@@ -11,9 +11,9 @@ export default function Invoices({ draftFromRx, clearDraftFromRx }) {
   const cur = settings.currency_symbol || '₹';
   const isHc = workspace?.category === 'healthcare';
 
-  const [invoices, setInvoices] = useState([]);
-  const [patients, setPatients] = useState([]);
-  const [inventory, setInventory] = useState([]);
+  const [invoices, setInvoices] = useState(() => getCachedApi('/invoices') || []);
+  const [patients, setPatients] = useState(() => getCachedApi('/patients') || []);
+  const [inventory, setInventory] = useState(() => getCachedApi('/inventory') || getCachedApi('/inventory?') || []);
   const [statusFilter, setStatusFilter] = useState('all');
 
   const [modalOpen, setModalOpen] = useState(false);

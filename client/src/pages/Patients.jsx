@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Search, Eye, Pencil, Trash2, HeartPulse, Phone, MapPin } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import Modal from '../components/Modal.jsx';
 
 const EMPTY_FORM = {
@@ -16,7 +16,7 @@ const EMPTY_FORM = {
 };
 
 export default function Patients() {
-  const [patients, setPatients] = useState([]);
+  const [patients, setPatients] = useState(() => getCachedApi('/patients') || []);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);

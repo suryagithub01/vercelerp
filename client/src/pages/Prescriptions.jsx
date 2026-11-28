@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Printer, CheckCircle, Receipt, Trash2, Pill, MessageCircle } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import PrintPrescription from '../components/PrintPrescription.jsx';
@@ -12,10 +12,10 @@ export default function Prescriptions({ onBillPrescription }) {
   const hasPharmacy = workspace?.features?.inventory !== false;
   const canWhatsApp = workspace?.features?.whatsapp_alerts !== false;
 
-  const [prescriptions, setPrescriptions] = useState([]);
-  const [patients, setPatients] = useState([]);
-  const [doctors, setDoctors] = useState([]);
-  const [inventory, setInventory] = useState([]);
+  const [prescriptions, setPrescriptions] = useState(() => getCachedApi('/prescriptions') || []);
+  const [patients, setPatients] = useState(() => getCachedApi('/patients') || []);
+  const [doctors, setDoctors] = useState(() => getCachedApi('/auth/doctors') || []);
+  const [inventory, setInventory] = useState(() => getCachedApi('/inventory') || getCachedApi('/inventory?') || []);
   const [modalOpen, setModalOpen] = useState(false);
   const [printRx, setPrintRx] = useState(null);
   const [error, setError] = useState('');

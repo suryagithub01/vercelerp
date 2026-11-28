@@ -59,15 +59,31 @@ async function hydratePo(po) {
 }
 
 router.get('/purchase-orders', async (req, res) => {
-  const rows = await db.all(
-    `SELECT po.*, s.name as supplier_name, s.phone as supplier_phone
-     FROM purchase_orders po
-     JOIN suppliers s ON s.id = po.supplier_id
-     WHERE po.workspace_id = ?
-     ORDER BY po.id DESC`,
-    [req.workspaceId]
-  );
-  res.json(await Promise.all(rows.map(hydratePo)));
+  const [rows, allItems] = await Promise.all([
+    db.all(
+      `SELECT po.*, s.name as supplier_name, s.phone as supplier_phone
+       FROM purchase_orders po
+       JOIN suppliers s ON s.id = po.supplier_id
+       WHERE po.workspace_id = ?
+       ORDER BY po.id DESC`,
+      [req.workspaceId]
+    ),
+    db.all(
+      `SELECT poi.*, i.sku, i.unit
+       FROM purchase_order_items poi
+       JOIN purchase_orders po ON po.id = poi.po_id
+       LEFT JOIN inventory i ON i.id = poi.inventory_id
+       WHERE po.workspace_id = ?`,
+      [req.workspaceId]
+    ),
+  ]);
+  const itemsByPo = new Map();
+  for (const it of allItems) {
+    const k = Number(it.po_id);
+    if (!itemsByPo.has(k)) itemsByPo.set(k, []);
+    itemsByPo.get(k).push(it);
+  }
+  res.json(rows.map((r) => ({ ...r, items: itemsByPo.get(Number(r.id)) || [] })));
 });
 
 router.post('/purchase-orders', async (req, res) => {

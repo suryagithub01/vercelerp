@@ -15,7 +15,7 @@ import {
   Trash2,
   CalendarClock,
 } from 'lucide-react';
-import { api } from '../api.js';
+import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 import VeralicaLockup from '../components/VeralicaBrand.jsx';
@@ -36,7 +36,7 @@ const FEATURE_META = {
 
 export default function SuperAdmin() {
   const { user, enterWorkspace, logout } = useAuth();
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => getCachedApi('/superadmin/overview'));
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [featureWs, setFeatureWs] = useState(null);
