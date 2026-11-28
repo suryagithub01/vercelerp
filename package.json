@@ -1,0 +1,21 @@
+{
+  "name": "veralica-erp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "VERALICA ERP — Multi-Tenant Healthcare & Business Cloud ERP (Vercel + Postgres / SQLite)",
+  "scripts": {
+    "install:all": "npm install && npm --prefix server install && npm --prefix client install",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install --legacy-peer-deps && npm --prefix client run build",
+    "start": "node server/index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0"
+  }
+}

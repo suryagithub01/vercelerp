@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --brand-navy: #011f4b;
+  --brand-navy-deep: #001536;
+  --brand-blue: #023877;
+  --brand-teal: #06c1a6;
+  --brand-teal-hover: #05ad95;
+  --surface-bg: #f7f8fa;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: hidden;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.bg-architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(1, 31, 75, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(1, 31, 75, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.bg-architectural-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

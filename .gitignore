@@ -1,0 +1,14 @@
+node_modules/
+client/dist/
+server/data/
+server/uploads/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.zip
+.env
+.env.local
+.DS_Store
+
+.vercel
+.env*
