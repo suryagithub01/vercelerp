@@ -65,7 +65,7 @@ export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose
 
         {/* MODE 1: FULL A4 GST TAX INVOICE */}
         {mode === 'invoice' ? (
-          <div className="p-8 print:p-6 text-slate-900">
+          <div className="print-area p-8 print:p-6 text-slate-900">
             <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4 mb-5">
               <div className="flex items-start gap-3">
                 {settings.logo_url && (
@@ -219,7 +219,7 @@ export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose
           </div>
         ) : (
           /* MODE 2: 80mm THERMAL POS RECEIPT / SLIP */
-          <div className="p-6 font-mono text-xs text-slate-900 bg-white max-w-[360px] mx-auto">
+          <div className="print-area print-area-slip p-6 font-mono text-xs text-slate-900 bg-white max-w-[360px] mx-auto">
             <div className="text-center border-b border-dashed border-slate-400 pb-3 mb-3">
               {settings.logo_url && (
                 <img src={settings.logo_url} alt={settings.business_name} className="w-12 h-12 mx-auto mb-1.5 object-contain" />

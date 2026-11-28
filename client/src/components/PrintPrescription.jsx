@@ -86,7 +86,7 @@ export default function PrintPrescription({ prescription, onClose }) {
         </div>
 
         {/* Printable White-Label Prescription */}
-        <div className="p-8 print:p-6 text-slate-900">
+        <div className="print-area p-8 print:p-6 text-slate-900">
           {opts.header_note && (
             <div className="text-center text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">
               {opts.header_note}
