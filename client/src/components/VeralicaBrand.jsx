@@ -43,20 +43,34 @@ export function VeralicaWordmark({ dark = false, size = 'md', className = '' }) 
 
 export default function VeralicaLockup({ dark = false, size = 'md' }) {
   const subColor = dark ? 'text-white/75' : 'text-[#011F4B]/68';
+  const erpColor = dark ? 'text-[#06C1A6]' : 'text-[#06C1A6]';
+  const sizeClass =
+    size === 'xs'
+      ? 'text-[0.8rem]'
+      : size === 'sm'
+      ? 'text-[1rem]'
+      : size === 'lg'
+      ? 'text-[1.45rem] sm:text-[1.6rem]'
+      : 'text-[1.24rem] sm:text-[1.36rem]';
 
   return (
-    <div aria-label="VERALICA — Driven by Vision" className="inline-flex items-center gap-2.5 shrink-0">
+    <div aria-label="VERALICA ERP — Part of VERALICA" className="inline-flex items-center gap-2.5 shrink-0">
       <img
         src="/veralica-logo.png"
-        alt="VERALICA"
+        alt="VERALICA ERP"
         className="h-9 sm:h-10 w-auto shrink-0 object-contain"
       />
       <div className="flex flex-col items-center justify-center leading-none">
-        <VeralicaWordmark dark={dark} size={size} />
+        <div className="inline-flex items-baseline gap-1.5 leading-none">
+          <VeralicaWordmark dark={dark} size={size} />
+          <span className={`font-display font-bold uppercase tracking-[0.12em] leading-none ${sizeClass} ${erpColor}`}>
+            ERP
+          </span>
+        </div>
         <span
           className={`font-display font-medium uppercase tracking-[0.26em] leading-none text-[0.52rem] sm:text-[0.56rem] mt-1 text-center ${subColor}`}
         >
-          DRIVEN BY VISION
+          PART OF VERALICA
         </span>
       </div>
     </div>
