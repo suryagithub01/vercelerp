@@ -1,11 +1,14 @@
 import { Router } from 'express';
 import { db, nextCode } from '../db.js';
 import { requireAuth, requireWorkspace, requireCategory } from '../auth.js';
+import { encryptField, decryptRow } from '../crypto.js';
+
+const RX_DEC_FIELDS = ['diagnosis', 'vitals', 'notes', 'patient_phone', 'patient_allergies'];
 
 const router = Router();
 router.use(requireAuth, requireWorkspace, requireCategory('healthcare'));
 
-async function hydratePrescription(rx) {
+async function hydratePrescription(rx, workspaceId) {
   if (!rx) return null;
   const items = await db.all(
     `SELECT pi.*, i.sku, i.selling_price, i.gst_rate, i.quantity as stock_available, i.unit
@@ -14,7 +17,7 @@ async function hydratePrescription(rx) {
      WHERE pi.prescription_id = ?`,
     [rx.id]
   );
-  return { ...rx, items };
+  return { ...decryptRow(rx, RX_DEC_FIELDS, workspaceId), items };
 }
 
 router.get('/', async (req, res) => {
@@ -45,7 +48,12 @@ router.get('/', async (req, res) => {
     if (!itemsByRx.has(k)) itemsByRx.set(k, []);
     itemsByRx.get(k).push(it);
   }
-  res.json(rows.map((r) => ({ ...r, items: itemsByRx.get(Number(r.id)) || [] })));
+  res.json(
+    rows.map((r) => ({
+      ...decryptRow(r, RX_DEC_FIELDS, req.workspaceId),
+      items: itemsByRx.get(Number(r.id)) || [],
+    }))
+  );
 });
 
 router.post('/', async (req, res) => {
@@ -59,7 +67,16 @@ router.post('/', async (req, res) => {
   const rxId = await db.insert(
     `INSERT INTO prescriptions (workspace_id, rx_number, patient_id, doctor_id, appointment_id, diagnosis, vitals, notes)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [req.workspaceId, rxNumber, patient_id, actualDoctorId, appointment_id || null, diagnosis.trim(), vitals.trim(), notes.trim()]
+    [
+      req.workspaceId,
+      rxNumber,
+      patient_id,
+      actualDoctorId,
+      appointment_id || null,
+      encryptField(diagnosis.trim(), req.workspaceId),
+      encryptField(vitals.trim(), req.workspaceId),
+      encryptField(notes.trim(), req.workspaceId),
+    ]
   );
 
   for (const item of items) {
@@ -90,7 +107,7 @@ router.post('/', async (req, res) => {
      WHERE pr.id = ?`,
     [rxId]
   );
-  res.status(201).json(await hydratePrescription(created));
+  res.status(201).json(await hydratePrescription(created, req.workspaceId));
 });
 
 router.post('/:id/dispense', async (req, res) => {
@@ -141,7 +158,7 @@ router.post('/:id/dispense', async (req, res) => {
      WHERE pr.id = ?`,
     [rx.id]
   );
-  res.json(await hydratePrescription(updated));
+  res.json(await hydratePrescription(updated, req.workspaceId));
 });
 
 router.delete('/:id', async (req, res) => {

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db.js';
 import { requireAuth, requireWorkspace, requireCategory } from '../auth.js';
+import { decryptRow } from '../crypto.js';
 
 const router = Router();
 router.use(requireAuth, requireWorkspace, requireCategory('healthcare'));
@@ -30,7 +31,7 @@ router.get('/', async (req, res) => {
      ORDER BY a.appointment_date DESC, a.appointment_time ASC`,
     params
   );
-  res.json(rows);
+  res.json(rows.map((r) => decryptRow(r, ['patient_phone'], req.workspaceId)));
 });
 
 router.post('/', async (req, res) => {
@@ -52,7 +53,7 @@ router.post('/', async (req, res) => {
      WHERE a.id = ?`,
     [id]
   );
-  res.status(201).json(created);
+  res.status(201).json(decryptRow(created, ['patient_phone'], req.workspaceId));
 });
 
 router.patch('/:id', async (req, res) => {
@@ -83,7 +84,7 @@ router.patch('/:id', async (req, res) => {
      WHERE a.id = ?`,
     [req.params.id]
   );
-  res.json(updated);
+  res.json(decryptRow(updated, ['patient_phone'], req.workspaceId));
 });
 
 router.delete('/:id', async (req, res) => {

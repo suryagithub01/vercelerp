@@ -27,12 +27,12 @@ router.put('/suppliers/:id', async (req, res) => {
   await db.run(
     'UPDATE suppliers SET name = ?, contact_person = ?, phone = ?, email = ?, gstin = ?, address = ? WHERE id = ? AND workspace_id = ?',
     [
-      name ?? existing.name,
-      contact_person ?? existing.contact_person,
-      phone ?? existing.phone,
-      email ?? existing.email,
-      gstin ?? existing.gstin,
-      address ?? existing.address,
+      name !== undefined ? String(name).trim() : existing.name,
+      contact_person !== undefined ? String(contact_person).trim() : existing.contact_person,
+      phone !== undefined ? String(phone).trim() : existing.phone,
+      email !== undefined ? String(email).trim() : existing.email,
+      gstin !== undefined ? String(gstin).trim().toUpperCase() : existing.gstin,
+      address !== undefined ? String(address).trim() : existing.address,
       req.params.id,
       req.workspaceId,
     ]

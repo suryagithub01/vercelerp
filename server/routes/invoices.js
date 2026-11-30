@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db, nextCode } from '../db.js';
 import { requireAuth, requireWorkspace } from '../auth.js';
+import { decryptField } from '../crypto.js';
 
 const router = Router();
 router.use(requireAuth, requireWorkspace);
@@ -165,7 +166,7 @@ router.post('/', async (req, res) => {
     const patient = await db.get('SELECT name, phone FROM patients WHERE id = ? AND workspace_id = ?', [patient_id, req.workspaceId]);
     if (patient) {
       if (!resolvedName) resolvedName = patient.name;
-      if (!resolvedPhone) resolvedPhone = patient.phone;
+      if (!resolvedPhone) resolvedPhone = decryptField(patient.phone, req.workspaceId);
     }
   }
   if (!resolvedName) {

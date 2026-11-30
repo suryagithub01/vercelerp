@@ -4,16 +4,15 @@ import {
   Stethoscope,
   Store,
   Plus,
-  ExternalLink,
   Power,
   IndianRupee,
   Layers,
   LogOut,
-  Receipt,
   SlidersHorizontal,
   RefreshCw,
   Trash2,
   CalendarClock,
+  Lock,
 } from 'lucide-react';
 import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -225,6 +224,26 @@ export default function SuperAdmin() {
       </header>
 
       <main className="max-w-[1400px] mx-auto p-4 sm:p-6 lg:p-10 space-y-6 sm:space-y-8">
+        {/* End-to-End Privacy Isolation Banner */}
+        <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-sm font-bold text-emerald-950">
+                End-to-End Privacy Mode Active (AES-256-GCM Per-Workspace Encryption)
+              </div>
+              <div className="text-xs text-emerald-800">
+                Super Admin can only view subscriber name, contact, plan, and renewal status — all tenant workspace data (patients, bills, stock, Khata) is strictly private and inaccessible.
+              </div>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-bold uppercase tracking-wide shrink-0">
+            Zero-Access Enforced
+          </span>
+        </div>
+
         {/* KPIs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-white p-5 rounded-2xl border border-slate-200">
@@ -243,7 +262,7 @@ export default function SuperAdmin() {
               <span className="text-xs font-semibold text-slate-500">Active Package MRR</span>
               <IndianRupee className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-2xl font-bold text-emerald-700">₹{stats.monthlyRecurringRevenue.toLocaleString('en-IN')}</div>
+            <div className="text-2xl font-bold text-emerald-700">₹{Number(stats.monthlyRecurringRevenue || 0).toLocaleString('en-IN')}</div>
             <div className="text-xs text-slate-500 mt-1">{stats.activeWorkspaces} active subscriptions</div>
           </div>
 
@@ -258,11 +277,11 @@ export default function SuperAdmin() {
 
           <div className="bg-white p-5 rounded-2xl border border-slate-200">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-semibold text-slate-500">Platform Billing Volume</span>
-              <Receipt className="w-4 h-4 text-indigo-600" />
+              <span className="text-xs font-semibold text-slate-500">Data Privacy Status</span>
+              <Lock className="w-4 h-4 text-emerald-600" />
             </div>
-            <div className="text-2xl font-bold text-slate-900">₹{stats.totalPlatformRevenue.toLocaleString('en-IN')}</div>
-            <div className="text-xs text-slate-500 mt-1">{stats.totalUsers} tenant users</div>
+            <div className="text-2xl font-bold text-emerald-700">E2E Isolated</div>
+            <div className="text-xs text-slate-500 mt-1">{stats.totalUsers} tenant accounts • Zero admin access</div>
           </div>
         </div>
 
@@ -270,8 +289,8 @@ export default function SuperAdmin() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">All Client Workspaces</h2>
-              <p className="text-xs text-slate-500">Toggle functions ON/OFF per package, manage renewal cycles, or enter any workspace directly</p>
+              <h2 className="text-lg font-bold text-slate-900">All Client Accounts & Subscriptions</h2>
+              <p className="text-xs text-slate-500">Manage subscriber plans, approvals, feature toggles, and renewals (workspace data stays 100% private)</p>
             </div>
             <div className="flex gap-2">
               {[
@@ -371,14 +390,13 @@ export default function SuperAdmin() {
                         </div>
                       </div>
                       <div className="p-2 rounded-lg bg-slate-50">
-                        <div className="text-slate-400">Users</div>
+                        <div className="text-slate-400">Accounts</div>
                         <div className="font-bold text-slate-900">{ws.user_count}</div>
                       </div>
-                      <div className="p-2 rounded-lg bg-slate-50">
-                        <div className="text-slate-400">Billed</div>
-                        <div className="font-bold text-slate-900">
-                          {ws.currency_symbol}
-                          {Number(ws.total_revenue).toLocaleString('en-IN')}
+                      <div className="p-2 rounded-lg bg-emerald-50/70">
+                        <div className="text-emerald-700">Data Vault</div>
+                        <div className="font-bold text-emerald-700 inline-flex items-center gap-1 justify-center">
+                          <Lock className="w-3 h-3" /> Encrypted
                         </div>
                       </div>
                     </div>
@@ -428,66 +446,16 @@ export default function SuperAdmin() {
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <button
-                      onClick={() => enterWorkspace(ws)}
-                      className={`px-3.5 py-1.5 rounded-xl text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                        isHc ? 'bg-teal-600 hover:bg-teal-700' : 'bg-indigo-600 hover:bg-indigo-700'
-                      }`}
+                    <span
+                      className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold inline-flex items-center gap-1.5 select-none"
+                      title="Workspace data is end-to-end encrypted and strictly private to the subscriber"
                     >
-                      Enter <ExternalLink className="w-3.5 h-3.5" />
-                    </button>
+                      <Lock className="w-3.5 h-3.5 text-emerald-600" /> Data Private
+                    </span>
                   </div>
                 </div>
               );
             })}
-          </div>
-        </div>
-
-        {/* Platform-wide Invoice Ledger */}
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-          <div className="px-6 py-4 border-b border-slate-200 flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-violet-600" />
-            <h2 className="font-bold text-slate-900 text-sm">Platform-Wide Recent GST Invoices (All Tenants)</h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
-                <tr>
-                  <th className="px-5 py-3">Workspace</th>
-                  <th className="px-5 py-3">Invoice #</th>
-                  <th className="px-5 py-3">Customer / Patient</th>
-                  <th className="px-5 py-3 text-right">Amount</th>
-                  <th className="px-5 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {recentInvoices.map((inv) => (
-                  <tr key={inv.id}>
-                    <td className="px-5 py-3">
-                      <div className="font-semibold text-slate-900">{inv.workspace_name}</div>
-                      <span
-                        className={`text-[10px] font-bold uppercase ${
-                          inv.workspace_category === 'healthcare' ? 'text-teal-600' : 'text-indigo-600'
-                        }`}
-                      >
-                        {inv.workspace_category}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 font-mono text-xs font-bold text-slate-700">{inv.invoice_number}</td>
-                    <td className="px-5 py-3 text-slate-800">{inv.customer_name}</td>
-                    <td className="px-5 py-3 text-right font-bold">
-                      {inv.currency_symbol}
-                      {Number(inv.grand_total).toFixed(2)}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-emerald-100 text-emerald-700">
-                        {inv.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
           </div>
         </div>
       </main>

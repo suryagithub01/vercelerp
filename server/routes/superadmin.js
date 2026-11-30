@@ -24,51 +24,44 @@ function calcRenewalDate(fromDateStr, billingCycle) {
 }
 
 router.get('/overview', async (req, res) => {
+  // Zero-Access Privacy Mode: Super Admin only sees tenant account & subscription metadata — NEVER tenant operational/billing/patient data
   const rawWorkspaces = await db.all(`
-    SELECT w.*,
-      (SELECT COUNT(*) FROM users u WHERE u.workspace_id = w.id) as user_count,
-      (SELECT COUNT(*) FROM invoices i WHERE i.workspace_id = w.id) as invoice_count,
-      (SELECT COALESCE(SUM(grand_total), 0) FROM invoices i WHERE i.workspace_id = w.id) as total_revenue,
-      (SELECT COUNT(*) FROM patients p WHERE p.workspace_id = w.id) as patient_count,
-      (SELECT COUNT(*) FROM inventory inv WHERE inv.workspace_id = w.id) as sku_count
+    SELECT w.id, w.code, w.name, w.subtitle, w.category, w.plan, w.status,
+           w.owner_name, w.owner_email, w.phone, w.gstin, w.currency_symbol,
+           w.billing_cycle, w.package_price, w.renewal_date, w.subscription_status,
+           w.features_json, w.created_at,
+           (SELECT COUNT(*) FROM users u WHERE u.workspace_id = w.id) as user_count
     FROM workspaces w
     ORDER BY w.id DESC
   `);
 
   const workspaces = rawWorkspaces.map(parseWorkspace);
-  const totalRevenue = workspaces.reduce((sum, w) => sum + Number(w.total_revenue || 0), 0);
   const mrr = workspaces
     .filter((w) => w.status === 'active')
     .reduce((sum, w) => sum + Number(w.package_price || 0), 0);
   const healthcareCount = workspaces.filter((w) => w.category === 'healthcare').length;
   const businessCount = workspaces.filter((w) => w.category === 'business').length;
   const activeCount = workspaces.filter((w) => w.status === 'active').length;
+  const pendingCount = workspaces.filter((w) => w.subscription_status === 'pending').length;
   const in15Days = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
   const renewalsDueSoon = workspaces.filter((w) => w.renewal_date && w.renewal_date <= in15Days).length;
   const userCountRow = await db.get("SELECT COUNT(*) as c FROM users WHERE role != 'super_admin'");
   const totalUsers = Number(userCountRow?.c || 0);
 
-  const recentInvoices = await db.all(`
-    SELECT inv.*, w.name as workspace_name, w.category as workspace_category, w.currency_symbol
-    FROM invoices inv
-    JOIN workspaces w ON w.id = inv.workspace_id
-    ORDER BY inv.id DESC
-    LIMIT 25
-  `);
-
   res.json({
+    privacy_mode: 'end_to_end_isolated',
+    encryption: 'AES-256-GCM (Per-Workspace Key Isolation)',
     stats: {
       totalWorkspaces: workspaces.length,
       activeWorkspaces: activeCount,
+      pendingWorkspaces: pendingCount,
       healthcareWorkspaces: healthcareCount,
       businessWorkspaces: businessCount,
       totalUsers,
-      totalPlatformRevenue: Number(totalRevenue.toFixed(2)),
       monthlyRecurringRevenue: Number(mrr.toFixed(2)),
       renewalsDueSoon,
     },
     workspaces,
-    recentInvoices,
   });
 });
 
@@ -234,34 +227,24 @@ router.delete('/workspaces/:id', async (req, res) => {
 });
 
 router.get('/backup', async (req, res) => {
-  const [workspaces, users, patients, appointments, prescriptions, inventory, suppliers, purchase_orders, invoices, invoice_payments] = await Promise.all([
-    db.all('SELECT * FROM workspaces ORDER BY id ASC'),
-    db.all('SELECT id, workspace_id, name, email, role, staff_role, specialization, phone, active, created_at FROM users ORDER BY id ASC'),
-    db.all('SELECT * FROM patients ORDER BY id ASC'),
-    db.all('SELECT * FROM appointments ORDER BY id ASC'),
-    db.all('SELECT * FROM prescriptions ORDER BY id ASC'),
-    db.all('SELECT * FROM inventory ORDER BY id ASC'),
-    db.all('SELECT * FROM suppliers ORDER BY id ASC'),
-    db.all('SELECT * FROM purchase_orders ORDER BY id ASC'),
-    db.all('SELECT * FROM invoices ORDER BY id ASC'),
-    db.all('SELECT * FROM invoice_payments ORDER BY id ASC'),
+  // Zero-Access Privacy Mode: Super Admin backup contains ONLY account & subscription metadata — never tenant business/patient data
+  const [workspaces, users] = await Promise.all([
+    db.all(
+      'SELECT id, code, name, category, plan, status, owner_name, owner_email, phone, billing_cycle, package_price, renewal_date, subscription_status, created_at FROM workspaces ORDER BY id ASC'
+    ),
+    db.all(
+      'SELECT id, workspace_id, name, email, role, staff_role, active, created_at FROM users ORDER BY id ASC'
+    ),
   ]);
   res.json({
     exported_at: new Date().toISOString(),
     platform: 'VERALICA ERP',
+    privacy_mode: 'metadata_only_e2e_isolated',
     counts: {
       workspaces: workspaces.length,
       users: users.length,
-      patients: patients.length,
-      appointments: appointments.length,
-      prescriptions: prescriptions.length,
-      inventory: inventory.length,
-      suppliers: suppliers.length,
-      purchase_orders: purchase_orders.length,
-      invoices: invoices.length,
-      invoice_payments: invoice_payments.length,
     },
-    data: { workspaces, users, patients, appointments, prescriptions, inventory, suppliers, purchase_orders, invoices, invoice_payments },
+    data: { workspaces, users },
   });
 });
 

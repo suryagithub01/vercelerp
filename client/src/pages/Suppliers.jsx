@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, PackageCheck, XCircle, Building2, Trash2, MessageCircle } from 'lucide-react';
+import { Plus, PackageCheck, XCircle, Building2, Trash2, MessageCircle, Pencil } from 'lucide-react';
 import { api, getCachedApi } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
@@ -16,6 +16,7 @@ export default function Suppliers() {
   const [inventory, setInventory] = useState(() => getCachedApi('/inventory') || getCachedApi('/inventory?') || []);
 
   const [supModal, setSupModal] = useState(false);
+  const [editingSupplier, setEditingSupplier] = useState(null);
   const [supForm, setSupForm] = useState({ name: '', contact_person: '', phone: '', email: '', gstin: '', address: '' });
 
   const [poModal, setPoModal] = useState(false);
@@ -51,17 +52,36 @@ export default function Suppliers() {
     load();
   }, []);
 
-  const createSupplier = async (e) => {
+  const saveSupplier = async (e) => {
     e.preventDefault();
     setError('');
     try {
-      await api('/procurement/suppliers', { method: 'POST', body: supForm });
+      if (editingSupplier) {
+        await api(`/procurement/suppliers/${editingSupplier.id}`, { method: 'PUT', body: supForm });
+      } else {
+        await api('/procurement/suppliers', { method: 'POST', body: supForm });
+      }
       setSupModal(false);
+      setEditingSupplier(null);
       setSupForm({ name: '', contact_person: '', phone: '', email: '', gstin: '', address: '' });
       await load();
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  const openEditSupplier = (s) => {
+    setError('');
+    setEditingSupplier(s);
+    setSupForm({
+      name: s.name || '',
+      contact_person: s.contact_person || '',
+      phone: s.phone || '',
+      email: s.email || '',
+      gstin: s.gstin || '',
+      address: s.address || '',
+    });
+    setSupModal(true);
   };
 
   const createPo = async (e) => {
@@ -113,6 +133,8 @@ export default function Suppliers() {
           <button
             onClick={() => {
               setError('');
+              setEditingSupplier(null);
+              setSupForm({ name: '', contact_person: '', phone: '', email: '', gstin: '', address: '' });
               setSupModal(true);
             }}
             className="px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
@@ -238,13 +260,22 @@ export default function Suppliers() {
                   <div className="font-bold text-slate-900">{s.name}</div>
                   <div className="text-xs text-slate-500 mt-0.5">Contact: {s.contact_person || '—'}</div>
                 </div>
-                <button
-                  onClick={() => deleteSupplier(s)}
-                  className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
-                  title="Delete Supplier"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => openEditSupplier(s)}
+                    className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 cursor-pointer"
+                    title="Edit Supplier"
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </button>
+                  <button
+                    onClick={() => deleteSupplier(s)}
+                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                    title="Delete Supplier"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
               <div className="mt-3 space-y-1 text-xs text-slate-600">
                 <div>Phone: {s.phone || '—'}</div>
@@ -258,9 +289,16 @@ export default function Suppliers() {
       )}
 
       {/* Supplier Modal */}
-      <Modal open={supModal} onClose={() => setSupModal(false)} title="Add New Supplier">
+      <Modal
+        open={supModal}
+        onClose={() => {
+          setSupModal(false);
+          setEditingSupplier(null);
+        }}
+        title={editingSupplier ? `Edit Supplier — ${editingSupplier.name}` : 'Add New Supplier'}
+      >
         {error && <div className="mb-4 p-3 rounded-xl bg-rose-50 text-rose-700 text-sm">{error}</div>}
-        <form onSubmit={createSupplier} className="grid sm:grid-cols-2 gap-4">
+        <form onSubmit={saveSupplier} className="grid sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-slate-600 mb-1">Company Name *</label>
             <input required value={supForm.name} onChange={(e) => setSupForm({ ...supForm, name: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />

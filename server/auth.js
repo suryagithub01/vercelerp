@@ -65,10 +65,8 @@ export async function requireAuth(req, res, next) {
   }
   try {
     const payload = jwt.verify(token, JWT_SECRET);
-    const requestedWsId =
-      payload.role === 'super_admin' && req.headers['x-workspace-id']
-        ? Number(req.headers['x-workspace-id'])
-        : payload.workspace_id;
+    // Strict End-to-End Privacy Isolation: Super Admin cannot impersonate or access any tenant workspace data
+    const requestedWsId = payload.role === 'super_admin' ? null : payload.workspace_id;
 
     // Run user + workspace lookups in parallel (cuts auth latency in half!)
     const [user, ws] = await Promise.all([
@@ -105,6 +103,11 @@ export async function requireAuth(req, res, next) {
 }
 
 export function requireWorkspace(req, res, next) {
+  if (req.user?.role === 'super_admin') {
+    return res.status(403).json({
+      error: 'End-to-End Privacy Mode: Super Admin cannot access tenant workspace operational data.',
+    });
+  }
   if (!req.workspaceId || !req.workspace) {
     return res.status(400).json({ error: 'No active workspace selected' });
   }
