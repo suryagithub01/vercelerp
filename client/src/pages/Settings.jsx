@@ -1,8 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Save, UserPlus, Plus, X, Trash2, CalendarClock, Upload, CheckCircle2 } from 'lucide-react';
+import { Save, UserPlus, Plus, X, Trash2, CalendarClock, Upload, CheckCircle2, Download, Globe, QrCode } from 'lucide-react';
 import { api } from '../api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
+
+const STAFF_ROLES_HC = [
+  { value: 'doctor', label: 'Doctor (Patients, Appointments, Rx)' },
+  { value: 'receptionist', label: 'Receptionist (Patients, Appointments, Billing)' },
+  { value: 'pharmacist', label: 'Pharmacist (Rx, Pharmacy Stock, Billing, Suppliers)' },
+  { value: 'cashier', label: 'Cashier (POS Billing & Stock View)' },
+  { value: 'manager', label: 'Clinic Manager (Full Operations & Reports)' },
+  { value: 'owner', label: 'Co-Owner (Full Access + Settings)' },
+];
+
+const STAFF_ROLES_BIZ = [
+  { value: 'cashier', label: 'Cashier (POS Billing & Stock View)' },
+  { value: 'manager', label: 'Store Manager (Full Operations & Reports)' },
+  { value: 'staff', label: 'Inventory & Billing Staff' },
+  { value: 'owner', label: 'Co-Owner (Full Access + Settings)' },
+];
 
 export default function Settings() {
   const { workspace, setWorkspace, user } = useAuth();
@@ -23,10 +39,30 @@ export default function Settings() {
     email: '',
     password: '',
     role: isHc ? 'doctor' : 'staff',
+    staff_role: isHc ? 'doctor' : 'cashier',
     specialization: '',
     phone: '',
   });
+  const [downloadingBackup, setDownloadingBackup] = useState(false);
   const [error, setError] = useState('');
+
+  const handleDownloadBackup = async () => {
+    setDownloadingBackup(true);
+    try {
+      const data = await api('/settings/backup');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup-${workspace?.code || 'workspace'}-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setDownloadingBackup(false);
+    }
+  };
 
   const loadUsers = async () => {
     const u = await api('/auth/users');
@@ -426,6 +462,31 @@ export default function Settings() {
             />
           </div>
 
+          {/* UPI Payment QR Code Setup */}
+          <div className="sm:col-span-2 bg-indigo-50/60 border border-indigo-200 rounded-xl p-4 grid sm:grid-cols-2 gap-3">
+            <div className="sm:col-span-2 flex items-center gap-2 text-xs font-bold uppercase text-indigo-800">
+              <QrCode className="w-4 h-4" /> UPI Payment QR Code (Auto-prints on A4 GST Invoices & 80mm Slips)
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-indigo-900 mb-1">UPI ID (VPA)</label>
+              <input
+                value={form.upi_id || ''}
+                onChange={(e) => setForm({ ...form, upi_id: e.target.value })}
+                placeholder="e.g. yourshop@okhdfcbank or 9876543210@ybl"
+                className="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-semibold text-indigo-900 mb-1">UPI Account / Payee Name</label>
+              <input
+                value={form.upi_name || ''}
+                onChange={(e) => setForm({ ...form, upi_name: e.target.value })}
+                placeholder={form.name || 'Business / Clinic Name'}
+                className="w-full px-3 py-2 rounded-lg border border-indigo-200 bg-white text-sm"
+              />
+            </div>
+          </div>
+
           {isHc && (
             <div className="sm:col-span-2 bg-teal-50/60 border border-teal-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-bold uppercase text-teal-800">Prescription Print Customizer (Default Layout)</div>
@@ -501,7 +562,7 @@ export default function Settings() {
                 <tr key={u.id}>
                   <td className="px-5 py-3 font-semibold text-slate-900">{u.name}</td>
                   <td className="px-5 py-3 text-slate-600">{u.email}</td>
-                  <td className="px-5 py-3 uppercase text-xs font-bold text-indigo-700">{u.role}</td>
+                  <td className="px-5 py-3 uppercase text-xs font-bold text-indigo-700">{u.staff_role || u.role}</td>
                   <td className="px-5 py-3 text-xs text-slate-500">{u.specialization || '—'}</td>
                   <td className="px-5 py-3 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-2">
@@ -531,6 +592,44 @@ export default function Settings() {
         </div>
       </div>
 
+      {/* Data Backup & Custom Domain */}
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between gap-4">
+          <div>
+            <h2 className="font-semibold text-slate-900 flex items-center gap-2">
+              <Download className="w-4 h-4 text-emerald-600" /> 1-Click Full Data Backup
+            </h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Download a complete JSON snapshot of your invoices, stock, suppliers, Khata payments, and records anytime for offline safekeeping.
+            </p>
+          </div>
+          <div>
+            <button
+              onClick={handleDownloadBackup}
+              disabled={downloadingBackup}
+              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              {downloadingBackup ? 'Preparing Backup...' : 'Download Workspace Backup (.json)'}
+            </button>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2">
+          <h2 className="font-semibold text-slate-900 flex items-center gap-2">
+            <Globe className="w-4 h-4 text-indigo-600" /> Custom Domain Setup
+          </h2>
+          <p className="text-xs text-slate-500">
+            Want to run on your own domain (e.g. <span className="font-mono font-semibold text-slate-700">erp.yourdomain.com</span>)?
+          </p>
+          <ol className="text-xs text-slate-600 list-decimal pl-4 space-y-1">
+            <li>Open Vercel Project Settings → <strong>Domains</strong> and add your domain.</li>
+            <li>Add a <strong>CNAME</strong> record pointing to <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded">cname.vercel-dns.com</span>.</li>
+            <li>SSL certificate activates automatically within minutes with zero downtime.</li>
+          </ol>
+        </div>
+      </div>
+
       <Modal open={userModal} onClose={() => setUserModal(false)} title="Add Workspace Team Member">
         {error && <div className="mb-4 p-3 rounded-xl bg-rose-50 text-rose-700 text-sm">{error}</div>}
         <form onSubmit={handleAddUser} className="grid sm:grid-cols-2 gap-4">
@@ -546,17 +645,28 @@ export default function Settings() {
             <label className="block text-xs font-semibold text-slate-600 mb-1">Password *</label>
             <input type="password" required value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Role *</label>
-            <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              {isHc && <option value="doctor">Doctor</option>}
-              <option value="staff">{isHc ? 'Pharmacist / Clinic Staff' : 'Cashier / Inventory Staff'}</option>
-              <option value="owner">Co-Owner</option>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Role & Permissions *</label>
+            <select
+              value={newUser.staff_role || newUser.role}
+              onChange={(e) => {
+                const sr = e.target.value;
+                setNewUser({
+                  ...newUser,
+                  staff_role: sr,
+                  role: sr === 'owner' ? 'owner' : sr === 'doctor' ? 'doctor' : 'staff',
+                });
+              }}
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+            >
+              {(isHc ? STAFF_ROLES_HC : STAFF_ROLES_BIZ).map((r) => (
+                <option key={r.value} value={r.value}>{r.label}</option>
+              ))}
             </select>
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Title / Specialization</label>
-            <input value={newUser.specialization} onChange={(e) => setNewUser({ ...newUser, specialization: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Title / Specialization (Optional)</label>
+            <input value={newUser.specialization} onChange={(e) => setNewUser({ ...newUser, specialization: e.target.value })} placeholder={isHc ? 'e.g. MD Physician / Senior Pharmacist' : 'e.g. Counter Cashier / Store Manager'} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setUserModal(false)} className="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer">Cancel</button>

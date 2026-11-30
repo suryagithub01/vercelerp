@@ -41,6 +41,8 @@ router.put('/', requireRole('owner', 'super_admin'), async (req, res) => {
     brand_color,
     reg_number,
     print_footer,
+    upi_id,
+    upi_name,
     rx_config,
     custom_categories,
     custom_units,
@@ -65,7 +67,7 @@ router.put('/', requireRole('owner', 'super_admin'), async (req, res) => {
     `UPDATE workspaces
      SET name = ?, subtitle = ?, address = ?, phone = ?, owner_email = ?, gstin = ?, currency_symbol = ?,
          default_consultation_fee = ?, logo_url = ?, brand_color = ?, reg_number = ?, print_footer = ?,
-         rx_config_json = ?, custom_categories_json = ?, custom_units_json = ?
+         upi_id = ?, upi_name = ?, rx_config_json = ?, custom_categories_json = ?, custom_units_json = ?
      WHERE id = ?`,
     [
       name ?? req.workspace.name,
@@ -80,6 +82,8 @@ router.put('/', requireRole('owner', 'super_admin'), async (req, res) => {
       brand_color !== undefined ? String(brand_color).trim() : (req.workspace.brand_color || ''),
       reg_number !== undefined ? String(reg_number).trim() : (req.workspace.reg_number || ''),
       print_footer !== undefined ? String(print_footer).trim() : (req.workspace.print_footer || ''),
+      upi_id !== undefined ? String(upi_id).trim() : (req.workspace.upi_id || ''),
+      upi_name !== undefined ? String(upi_name).trim() : (req.workspace.upi_name || ''),
       rxConfigJson,
       categoriesJson,
       unitsJson,
@@ -153,6 +157,70 @@ router.put('/categories', async (req, res) => {
   const updated = parseWorkspace(await db.get('SELECT * FROM workspaces WHERE id = ?', [req.workspaceId]));
   broadcastWorkspaceUpdate(req.workspaceId, updated);
   res.json(updated);
+});
+
+router.get('/backup', requireRole('owner', 'super_admin'), async (req, res) => {
+  const wid = req.workspaceId;
+  const [
+    users,
+    patients,
+    appointments,
+    prescriptions,
+    prescription_items,
+    suppliers,
+    inventory,
+    stock_movements,
+    purchase_orders,
+    purchase_order_items,
+    invoices,
+    invoice_items,
+    invoice_payments,
+  ] = await Promise.all([
+    db.all('SELECT id, name, email, role, staff_role, specialization, phone, active, created_at FROM users WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM patients WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM appointments WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM prescriptions WHERE workspace_id = ?', [wid]),
+    db.all('SELECT pi.* FROM prescription_items pi JOIN prescriptions pr ON pr.id = pi.prescription_id WHERE pr.workspace_id = ?', [wid]),
+    db.all('SELECT * FROM suppliers WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM inventory WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM stock_movements WHERE workspace_id = ?', [wid]),
+    db.all('SELECT * FROM purchase_orders WHERE workspace_id = ?', [wid]),
+    db.all('SELECT poi.* FROM purchase_order_items poi JOIN purchase_orders po ON po.id = poi.po_id WHERE po.workspace_id = ?', [wid]),
+    db.all('SELECT * FROM invoices WHERE workspace_id = ?', [wid]),
+    db.all('SELECT ii.* FROM invoice_items ii JOIN invoices inv ON inv.id = ii.invoice_id WHERE inv.workspace_id = ?', [wid]),
+    db.all('SELECT * FROM invoice_payments WHERE workspace_id = ?', [wid]),
+  ]);
+
+  res.json({
+    exported_at: new Date().toISOString(),
+    workspace: req.workspace,
+    counts: {
+      users: users.length,
+      patients: patients.length,
+      appointments: appointments.length,
+      prescriptions: prescriptions.length,
+      suppliers: suppliers.length,
+      inventory: inventory.length,
+      purchase_orders: purchase_orders.length,
+      invoices: invoices.length,
+      invoice_payments: invoice_payments.length,
+    },
+    data: {
+      users,
+      patients,
+      appointments,
+      prescriptions,
+      prescription_items,
+      suppliers,
+      inventory,
+      stock_movements,
+      purchase_orders,
+      purchase_order_items,
+      invoices,
+      invoice_items,
+      invoice_payments,
+    },
+  });
 });
 
 export default router;

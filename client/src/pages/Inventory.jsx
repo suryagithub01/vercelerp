@@ -9,6 +9,7 @@ const BIZ_CATEGORIES = ['All', 'Electronics', 'Groceries', 'Apparel', 'Retail Go
 
 const EMPTY_ITEM = {
   sku: '',
+  barcode: '',
   name: '',
   category: '',
   unit: 'Unit',
@@ -318,7 +319,7 @@ export default function Inventory() {
                         <td className="px-4 py-3.5">
                           <div className="font-semibold text-slate-900">{item.name}</div>
                           <div className="text-xs font-mono text-slate-400">
-                            {item.sku} {item.supplier_name ? `• ${item.supplier_name}` : ''}
+                            {item.sku} {item.barcode ? `• EAN: ${item.barcode}` : ''} {item.supplier_name ? `• ${item.supplier_name}` : ''}
                           </div>
                         </td>
                         <td className="px-4 py-3.5">
@@ -450,6 +451,15 @@ export default function Inventory() {
               onChange={(e) => setForm({ ...form, sku: e.target.value })}
               placeholder={isHc ? 'MED-006' : 'PRD-105'}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono uppercase"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">Barcode / EAN (Scan or type)</label>
+            <input
+              value={form.barcode || ''}
+              onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+              placeholder="e.g. 8901234567890"
+              className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
             />
           </div>
           <div>

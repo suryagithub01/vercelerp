@@ -233,4 +233,36 @@ router.delete('/workspaces/:id', async (req, res) => {
   res.json({ deleted: true });
 });
 
+router.get('/backup', async (req, res) => {
+  const [workspaces, users, patients, appointments, prescriptions, inventory, suppliers, purchase_orders, invoices, invoice_payments] = await Promise.all([
+    db.all('SELECT * FROM workspaces ORDER BY id ASC'),
+    db.all('SELECT id, workspace_id, name, email, role, staff_role, specialization, phone, active, created_at FROM users ORDER BY id ASC'),
+    db.all('SELECT * FROM patients ORDER BY id ASC'),
+    db.all('SELECT * FROM appointments ORDER BY id ASC'),
+    db.all('SELECT * FROM prescriptions ORDER BY id ASC'),
+    db.all('SELECT * FROM inventory ORDER BY id ASC'),
+    db.all('SELECT * FROM suppliers ORDER BY id ASC'),
+    db.all('SELECT * FROM purchase_orders ORDER BY id ASC'),
+    db.all('SELECT * FROM invoices ORDER BY id ASC'),
+    db.all('SELECT * FROM invoice_payments ORDER BY id ASC'),
+  ]);
+  res.json({
+    exported_at: new Date().toISOString(),
+    platform: 'VERALICA ERP',
+    counts: {
+      workspaces: workspaces.length,
+      users: users.length,
+      patients: patients.length,
+      appointments: appointments.length,
+      prescriptions: prescriptions.length,
+      inventory: inventory.length,
+      suppliers: suppliers.length,
+      purchase_orders: purchase_orders.length,
+      invoices: invoices.length,
+      invoice_payments: invoice_payments.length,
+    },
+    data: { workspaces, users, patients, appointments, prescriptions, inventory, suppliers, purchase_orders, invoices, invoice_payments },
+  });
+});
+
 export default router;

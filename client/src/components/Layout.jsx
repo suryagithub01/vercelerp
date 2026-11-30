@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Activity,
   LayoutDashboard,
@@ -8,6 +8,7 @@ import {
   Package,
   Truck,
   Receipt,
+  BarChart3,
   Settings,
   LogOut,
   Menu,
@@ -16,36 +17,58 @@ import {
   Store,
   ShieldCheck,
   ArrowLeft,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function Layout({ activeTab, setActiveTab, children }) {
   const { user, workspace, exitWorkspace, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [installPrompt, setInstallPrompt] = useState(null);
+
+  useEffect(() => {
+    const onPrompt = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    await installPrompt.userChoice;
+    setInstallPrompt(null);
+  };
 
   const isHc = workspace?.category === 'healthcare';
   const isSuper = user?.role === 'super_admin';
   const isOwnerOrSuper = user?.role === 'owner' || isSuper;
   const f = workspace?.features || {};
+  const perms = user?.permissions || {};
   const has = (key) => isSuper || f[key] !== false;
+  const can = (permKey) => isOwnerOrSuper || perms[permKey] !== false;
 
   const navItems = isHc
     ? [
         { id: 'dashboard', label: 'Clinic Dashboard', icon: LayoutDashboard },
-        ...(has('patients') ? [{ id: 'patients', label: 'Patients', icon: Users }] : []),
-        ...(has('appointments') ? [{ id: 'appointments', label: 'Appointments', icon: CalendarClock }] : []),
-        ...(has('prescriptions') ? [{ id: 'prescriptions', label: 'Prescriptions (Rx)', icon: FileText }] : []),
-        ...(has('inventory') ? [{ id: 'inventory', label: 'Pharmacy Stock', icon: Package }] : []),
-        ...(has('suppliers') ? [{ id: 'suppliers', label: 'Pharma Suppliers & POs', icon: Truck }] : []),
-        ...(has('gst_invoicing') || has('pos_slip') ? [{ id: 'invoices', label: 'Clinic Billing & GST Slips', icon: Receipt }] : []),
+        ...(has('patients') && can('patients') ? [{ id: 'patients', label: 'Patients', icon: Users }] : []),
+        ...(has('appointments') && can('appointments') ? [{ id: 'appointments', label: 'Appointments', icon: CalendarClock }] : []),
+        ...(has('prescriptions') && can('prescriptions') ? [{ id: 'prescriptions', label: 'Prescriptions (Rx)', icon: FileText }] : []),
+        ...(has('inventory') && can('inventory') ? [{ id: 'inventory', label: 'Pharmacy Stock', icon: Package }] : []),
+        ...(has('suppliers') && can('suppliers') ? [{ id: 'suppliers', label: 'Pharma Suppliers & POs', icon: Truck }] : []),
+        ...((has('gst_invoicing') || has('pos_slip')) && can('invoices') ? [{ id: 'invoices', label: 'Billing, Slips & Khata', icon: Receipt }] : []),
+        ...(can('reports') ? [{ id: 'reports', label: 'GST & CA Reports', icon: BarChart3 }] : []),
         ...(isOwnerOrSuper ? [{ id: 'settings', label: 'Clinic Settings & Team', icon: Settings }] : []),
       ]
     : [
         { id: 'dashboard', label: 'Business Dashboard', icon: LayoutDashboard },
-        ...(has('inventory') ? [{ id: 'inventory', label: 'Products & Stock ERP', icon: Package }] : []),
-        ...(has('suppliers') ? [{ id: 'suppliers', label: 'Suppliers & Purchase Orders', icon: Truck }] : []),
-        ...(has('gst_invoicing') || has('pos_slip') ? [{ id: 'invoices', label: 'POS Billing, GST Invoice & Slip', icon: Receipt }] : []),
-        ...(isOwnerOrSuper ? [{ id: 'settings', label: 'Store Settings & Customizer', icon: Settings }] : []),
+        ...(has('inventory') && can('inventory') ? [{ id: 'inventory', label: 'Products & Stock ERP', icon: Package }] : []),
+        ...(has('suppliers') && can('suppliers') ? [{ id: 'suppliers', label: 'Suppliers & Purchase Orders', icon: Truck }] : []),
+        ...((has('gst_invoicing') || has('pos_slip')) && can('invoices') ? [{ id: 'invoices', label: 'POS Billing, Slips & Khata', icon: Receipt }] : []),
+        ...(can('reports') ? [{ id: 'reports', label: 'GST & CA Reports', icon: BarChart3 }] : []),
+        ...(isOwnerOrSuper ? [{ id: 'settings', label: 'Store Settings & Team', icon: Settings }] : []),
       ];
 
   const BRAND_THEMES = {
@@ -175,7 +198,15 @@ export default function Layout({ activeTab, setActiveTab, children }) {
             </button>
             <div className="text-sm font-semibold text-slate-800 capitalize">{activeTab.replace('-', ' ')}</div>
           </div>
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+          <div className="flex items-center gap-2.5 text-xs text-slate-500">
+            {installPrompt && (
+              <button
+                onClick={handleInstallApp}
+                className="px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" /> Install App
+              </button>
+            )}
             <span
               className={`px-2.5 py-1 rounded-full font-semibold border ${
                 isHc ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-indigo-50 text-indigo-700 border-indigo-200'

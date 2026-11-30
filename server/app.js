@@ -15,6 +15,7 @@ import prescriptionsRoutes from './routes/prescriptions.js';
 import inventoryRoutes from './routes/inventory.js';
 import suppliersRoutes from './routes/suppliers.js';
 import invoicesRoutes from './routes/invoices.js';
+import reportsRoutes from './routes/reports.js';
 import settingsRoutes, { UPLOADS_DIR } from './routes/settings.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -82,6 +83,7 @@ app.use('/api/prescriptions', prescriptionsRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/procurement', suppliersRoutes);
 app.use('/api/invoices', invoicesRoutes);
+app.use('/api/reports', reportsRoutes);
 app.use('/api/settings', settingsRoutes);
 
 if (!process.env.VERCEL) {

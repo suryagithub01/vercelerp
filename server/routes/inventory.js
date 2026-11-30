@@ -12,8 +12,8 @@ router.get('/', async (req, res) => {
 
   if (q.trim()) {
     const like = `%${q.trim().toLowerCase()}%`;
-    clauses.push('(lower(i.name) LIKE ? OR lower(i.sku) LIKE ? OR lower(i.batch_number) LIKE ?)');
-    params.push(like, like, like);
+    clauses.push('(lower(i.name) LIKE ? OR lower(i.sku) LIKE ? OR lower(i.batch_number) LIKE ? OR lower(COALESCE(i.barcode, \'\')) LIKE ?)');
+    params.push(like, like, like, like);
   }
   if (category && category !== 'All') {
     clauses.push('i.category = ?');
@@ -55,6 +55,7 @@ router.get('/movements', async (req, res) => {
 router.post('/', async (req, res) => {
   const {
     sku,
+    barcode = '',
     name,
     category = req.workspace.category === 'healthcare' ? 'Medicine' : 'Retail Goods',
     unit = 'Unit',
@@ -73,11 +74,12 @@ router.post('/', async (req, res) => {
   }
   try {
     const id = await db.insert(
-      `INSERT INTO inventory (workspace_id, sku, name, category, unit, batch_number, expiry_date, cost_price, selling_price, gst_rate, quantity, reorder_level, supplier_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO inventory (workspace_id, sku, barcode, name, category, unit, batch_number, expiry_date, cost_price, selling_price, gst_rate, quantity, reorder_level, supplier_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         req.workspaceId,
         sku.trim().toUpperCase(),
+        barcode.trim(),
         name.trim(),
         category,
         unit,
@@ -117,15 +119,16 @@ router.put('/:id', async (req, res) => {
   const existing = await db.get('SELECT * FROM inventory WHERE id = ? AND workspace_id = ?', [req.params.id, req.workspaceId]);
   if (!existing) return res.status(404).json({ error: 'Inventory item not found' });
 
-  const { sku, name, category, unit, batch_number, expiry_date, cost_price, selling_price, gst_rate, reorder_level, supplier_id } = req.body || {};
+  const { sku, barcode, name, category, unit, batch_number, expiry_date, cost_price, selling_price, gst_rate, reorder_level, supplier_id } = req.body || {};
   const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
   await db.run(
     `UPDATE inventory
-     SET sku = ?, name = ?, category = ?, unit = ?, batch_number = ?, expiry_date = ?,
+     SET sku = ?, barcode = ?, name = ?, category = ?, unit = ?, batch_number = ?, expiry_date = ?,
          cost_price = ?, selling_price = ?, gst_rate = ?, reorder_level = ?, supplier_id = ?, updated_at = ?
      WHERE id = ? AND workspace_id = ?`,
     [
       sku ? sku.trim().toUpperCase() : existing.sku,
+      barcode !== undefined ? barcode.trim() : (existing.barcode || ''),
       name ?? existing.name,
       category ?? existing.category,
       unit ?? existing.unit,

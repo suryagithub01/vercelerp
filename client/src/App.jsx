@@ -13,6 +13,7 @@ const Prescriptions = lazy(() => import('./pages/Prescriptions.jsx'));
 const Inventory = lazy(() => import('./pages/Inventory.jsx'));
 const Suppliers = lazy(() => import('./pages/Suppliers.jsx'));
 const Invoices = lazy(() => import('./pages/Invoices.jsx'));
+const Reports = lazy(() => import('./pages/Reports.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 
 function PageLoader() {
@@ -35,7 +36,7 @@ export default function App() {
     // Warm core tabs & chunks in background so switching tabs feels instantaneous
     if (workspace?.id) {
       const isHcWs = workspace.category === 'healthcare';
-      const paths = ['/dashboard', '/inventory?', '/invoices', '/procurement/suppliers', '/procurement/purchase-orders'];
+      const paths = ['/dashboard', '/inventory?', '/invoices', '/invoices/khata', '/procurement/suppliers', '/procurement/purchase-orders'];
       if (isHcWs) {
         paths.push('/patients', '/appointments', '/prescriptions');
       }
@@ -43,6 +44,7 @@ export default function App() {
         prefetchEndpoints(paths);
         import('./pages/Inventory.jsx');
         import('./pages/Invoices.jsx');
+        import('./pages/Reports.jsx');
         import('./pages/Suppliers.jsx');
         if (isHcWs) {
           import('./pages/Patients.jsx');
@@ -100,6 +102,7 @@ export default function App() {
           {activeTab === 'invoices' && (
             <Invoices draftFromRx={draftFromRx} clearDraftFromRx={() => setDraftFromRx(null)} />
           )}
+          {activeTab === 'reports' && <Reports />}
           {activeTab === 'settings' && <Settings />}
         </Suspense>
       </Layout>

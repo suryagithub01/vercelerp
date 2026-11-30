@@ -189,6 +189,8 @@ export function parseWorkspace(ws) {
     sku_count: ws.sku_count !== undefined ? Number(ws.sku_count) : undefined,
     brand_color: ws.brand_color || (ws.category === 'healthcare' ? 'teal' : 'indigo'),
     print_footer: ws.print_footer || `Thank you for visiting ${ws.name}.`,
+    upi_id: ws.upi_id || '',
+    upi_name: ws.upi_name || ws.name || '',
     features,
     custom_categories,
     custom_units,
@@ -209,9 +211,9 @@ export function ensureDbReady() {
 }
 
 export async function initDb() {
-  // Fast-path for already-initialized cloud PostgreSQL (avoids 13 sequential CREATE TABLE round-trips on cold start)
+  // Fast-path for already-migrated cloud PostgreSQL (avoids sequential DDL round-trips on cold start)
   if (isPostgres) {
-    const check = await db.get("SELECT to_regclass('public.users') as t");
+    const check = await db.get("SELECT to_regclass('public.invoice_payments') as t");
     if (check?.t) {
       return;
     }
@@ -410,10 +412,43 @@ export async function initDb() {
       tax_amount ${num} NOT NULL DEFAULT 0,
       line_total ${num} NOT NULL DEFAULT 0
     )`,
+    `CREATE TABLE IF NOT EXISTS invoice_payments (
+      id ${pk},
+      workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+      invoice_id INTEGER NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+      amount ${num} NOT NULL DEFAULT 0,
+      payment_method TEXT DEFAULT 'UPI',
+      note TEXT DEFAULT '',
+      created_by INTEGER REFERENCES users(id),
+      created_at TEXT ${nowDefault}
+    )`,
   ];
 
   for (const stmt of statements) {
     await db.exec(stmt);
+  }
+
+  // Additive column migrations (100% safe for existing Neon Postgres & SQLite data)
+  const migrations = [
+    ['workspaces', 'upi_id', "TEXT DEFAULT ''"],
+    ['workspaces', 'upi_name', "TEXT DEFAULT ''"],
+    ['inventory', 'barcode', "TEXT DEFAULT ''"],
+    ['invoices', 'return_status', "TEXT DEFAULT 'none'"],
+    ['invoices', 'returned_amount', `${num} DEFAULT 0`],
+    ['users', 'staff_role', "TEXT DEFAULT ''"],
+    ['users', 'permissions_json', "TEXT DEFAULT ''"],
+  ];
+
+  for (const [table, col, def] of migrations) {
+    try {
+      if (isPostgres) {
+        await db.exec(`ALTER TABLE ${table} ADD COLUMN IF NOT EXISTS ${col} ${def}`);
+      } else {
+        await db.exec(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+      }
+    } catch {
+      // Column already exists (SQLite)
+    }
   }
 
   await seedIfEmpty();

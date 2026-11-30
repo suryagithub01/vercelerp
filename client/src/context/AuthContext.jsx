@@ -136,6 +136,8 @@ export function AuthProvider({ children }) {
         logo_url: workspace.logo_url || '',
         brand_color: workspace.brand_color || (workspace.category === 'healthcare' ? 'teal' : 'indigo'),
         print_footer: workspace.print_footer || `Thank you for choosing ${workspace.name}.`,
+        upi_id: workspace.upi_id || '',
+        upi_name: workspace.upi_name || workspace.name || '',
         rx_config: workspace.rx_config || {},
         currency_symbol: workspace.currency_symbol || '₹',
         default_consultation_fee: workspace.default_consultation_fee ?? 500,

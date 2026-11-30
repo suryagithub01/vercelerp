@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { Printer, X, FileText, Receipt, MessageCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { openWhatsApp, buildInvoiceMessage } from '../utils/whatsapp.js';
@@ -6,16 +7,36 @@ import { openWhatsApp, buildInvoiceMessage } from '../utils/whatsapp.js';
 export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose }) {
   const { settings } = useAuth();
   const [mode, setMode] = useState(initialMode); // 'invoice' (A4 GST Tax Invoice) | 'slip' (80mm Thermal POS Slip)
+  const [upiQrUrl, setUpiQrUrl] = useState('');
 
   useEffect(() => {
     setMode(initialMode);
   }, [initialMode, invoice]);
 
+  const netTotal = invoice ? Math.max(0, Number(invoice.grand_total) - Number(invoice.returned_amount || 0)) : 0;
+  const balanceDue = invoice ? Math.max(0, netTotal - Number(invoice.paid_amount)) : 0;
+  const upiAmount = balanceDue > 0.01 ? balanceDue : netTotal;
+
+  useEffect(() => {
+    let active = true;
+    const upiId = (settings?.upi_id || '').trim();
+    if (!invoice || !upiId || upiAmount <= 0) {
+      setUpiQrUrl('');
+      return;
+    }
+    const payeeName = encodeURIComponent((settings.upi_name || settings.business_name || 'Merchant').slice(0, 40));
+    const note = encodeURIComponent(`Bill ${invoice.invoice_number}`);
+    const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${payeeName}&am=${upiAmount.toFixed(2)}&cu=INR&tn=${note}`;
+    QRCode.toDataURL(upiUri, { width: 160, margin: 1, errorCorrectionLevel: 'M' })
+      .then((url) => { if (active) setUpiQrUrl(url); })
+      .catch(() => { if (active) setUpiQrUrl(''); });
+    return () => { active = false; };
+  }, [invoice?.id, settings?.upi_id, settings?.upi_name, settings?.business_name, upiAmount]);
+
   if (!invoice) return null;
   const cur = settings.currency_symbol || '₹';
   const cgst = Number(invoice.tax_total) / 2;
   const sgst = Number(invoice.tax_total) / 2;
-  const balanceDue = Math.max(0, Number(invoice.grand_total) - Number(invoice.paid_amount));
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto print:static print:bg-white print:p-0">
@@ -205,12 +226,27 @@ export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose
               </div>
             </div>
 
-            <div className="mt-8 pt-4 border-t border-slate-200 flex items-end justify-between text-xs text-slate-500">
-              <div>
-                {invoice.notes && <div className="mb-1">Notes: {invoice.notes}</div>}
-                <div>{settings.print_footer || `Thank you for choosing ${settings.business_name}.`}</div>
+            <div className="mt-6 pt-4 border-t border-slate-200 flex items-end justify-between gap-4 text-xs text-slate-500">
+              <div className="flex items-center gap-3">
+                {upiQrUrl && (
+                  <div className="border border-slate-200 rounded-xl p-2 bg-white text-center shrink-0">
+                    <img src={upiQrUrl} alt="Pay via UPI QR" className="w-24 h-24 mx-auto" />
+                    <div className="text-[10px] font-bold text-slate-800 mt-1">Scan & Pay via UPI</div>
+                    <div className="text-[9px] font-mono text-slate-500">{settings.upi_id}</div>
+                    <div className="text-[10px] font-extrabold text-indigo-700">{cur}{upiAmount.toFixed(2)}</div>
+                  </div>
+                )}
+                <div>
+                  {Number(invoice.returned_amount || 0) > 0 && (
+                    <div className="mb-1 font-semibold text-amber-700">
+                      Credit Note / Returned: -{cur}{Number(invoice.returned_amount).toFixed(2)}
+                    </div>
+                  )}
+                  {invoice.notes && <div className="mb-1">Notes: {invoice.notes}</div>}
+                  <div>{settings.print_footer || `Thank you for choosing ${settings.business_name}.`}</div>
+                </div>
               </div>
-              <div className="text-right">
+              <div className="text-right shrink-0">
                 <div className="w-40 border-b border-slate-400 mb-1 ml-auto" />
                 <div className="font-semibold text-slate-700">For {settings.business_name}</div>
                 <div className="text-[10px]">Authorized Signatory</div>
@@ -318,6 +354,14 @@ export default function PrintInvoice({ invoice, initialMode = 'invoice', onClose
                 </div>
               )}
             </div>
+
+            {upiQrUrl && (
+              <div className="text-center border-b border-dashed border-slate-400 pb-2 mb-2">
+                <img src={upiQrUrl} alt="UPI QR" className="w-28 h-28 mx-auto" />
+                <div className="text-[10px] font-bold text-slate-900">SCAN TO PAY {cur}{upiAmount.toFixed(2)}</div>
+                <div className="text-[9px] text-slate-500">{settings.upi_id}</div>
+              </div>
+            )}
 
             <div className="text-center text-[11px] text-slate-500 pt-1">
               <div className="font-semibold text-slate-700">{settings.print_footer || `*** THANK YOU — ${settings.business_name} ***`}</div>

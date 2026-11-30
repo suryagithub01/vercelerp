@@ -11,6 +11,52 @@ export function signToken(user) {
   );
 }
 
+export const ROLE_PRESETS = {
+  owner: {
+    dashboard: true, patients: true, appointments: true, prescriptions: true,
+    inventory: true, suppliers: true, invoices: true, reports: true, settings: true, can_delete: true,
+  },
+  manager: {
+    dashboard: true, patients: true, appointments: true, prescriptions: true,
+    inventory: true, suppliers: true, invoices: true, reports: true, settings: false, can_delete: true,
+  },
+  doctor: {
+    dashboard: true, patients: true, appointments: true, prescriptions: true,
+    inventory: false, suppliers: false, invoices: false, reports: false, settings: false, can_delete: false,
+  },
+  receptionist: {
+    dashboard: true, patients: true, appointments: true, prescriptions: false,
+    inventory: false, suppliers: false, invoices: true, reports: false, settings: false, can_delete: false,
+  },
+  pharmacist: {
+    dashboard: true, patients: true, appointments: false, prescriptions: true,
+    inventory: true, suppliers: true, invoices: true, reports: false, settings: false, can_delete: false,
+  },
+  cashier: {
+    dashboard: true, patients: false, appointments: false, prescriptions: false,
+    inventory: true, suppliers: false, invoices: true, reports: false, settings: false, can_delete: false,
+  },
+  staff: {
+    dashboard: true, patients: true, appointments: true, prescriptions: true,
+    inventory: true, suppliers: true, invoices: true, reports: false, settings: false, can_delete: false,
+  },
+};
+
+export function resolveUserPermissions(user) {
+  if (!user) return {};
+  if (user.role === 'super_admin' || user.role === 'owner') {
+    return { ...ROLE_PRESETS.owner };
+  }
+  const key = user.staff_role || user.role || 'staff';
+  const base = ROLE_PRESETS[key] || ROLE_PRESETS.staff;
+  try {
+    if (user.permissions_json) {
+      return { ...base, ...JSON.parse(user.permissions_json) };
+    }
+  } catch {}
+  return { ...base };
+}
+
 export async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -27,7 +73,7 @@ export async function requireAuth(req, res, next) {
     // Run user + workspace lookups in parallel (cuts auth latency in half!)
     const [user, ws] = await Promise.all([
       db.get(
-        'SELECT id, workspace_id, name, email, role, specialization, phone, active FROM users WHERE id = ?',
+        'SELECT id, workspace_id, name, email, role, staff_role, permissions_json, specialization, phone, active FROM users WHERE id = ?',
         [payload.id]
       ),
       requestedWsId ? db.get('SELECT * FROM workspaces WHERE id = ?', [requestedWsId]) : Promise.resolve(null),
@@ -36,7 +82,7 @@ export async function requireAuth(req, res, next) {
     if (!user || !Number(user.active)) {
       return res.status(401).json({ error: 'Account inactive or not found' });
     }
-    req.user = user;
+    req.user = { ...user, permissions: resolveUserPermissions(user) };
 
     if (requestedWsId) {
       if (!ws) {

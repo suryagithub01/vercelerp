@@ -188,6 +188,25 @@ export default function SuperAdmin() {
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-300 hidden sm:inline">{user?.email}</span>
           <button
+            onClick={async () => {
+              try {
+                const data = await api('/superadmin/backup');
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `veralica-platform-backup-${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              } catch (err) {
+                alert(err.message);
+              }
+            }}
+            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            Download Backup
+          </button>
+          <button
             onClick={() => {
               setError('');
               setModalOpen(true);

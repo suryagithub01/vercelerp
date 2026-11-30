@@ -1,0 +1,24 @@
+{
+  "name": "VERALICA ERP — Healthcare & Business Cloud ERP",
+  "short_name": "VERALICA ERP",
+  "description": "Fast multi-tenant Cloud ERP for clinics, pharmacies, and retail businesses with GST billing, 80mm slips, UPI QR, Khata, and WhatsApp alerts.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#011F4B",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/veralica-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/veralica-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
