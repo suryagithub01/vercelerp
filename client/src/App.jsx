@@ -5,6 +5,7 @@ import Landing from './pages/Landing.jsx';
 
 const Layout = lazy(() => import('./components/Layout.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
+const PaymentConfirm = lazy(() => import('./pages/PaymentConfirm.jsx'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin.jsx'));
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Patients = lazy(() => import('./pages/Patients.jsx'));
@@ -27,6 +28,10 @@ function PageLoader() {
 export default function App() {
   const { user, workspace, loading } = useAuth();
   const [showLogin, setShowLogin] = useState(false);
+  const [payConfirmToken, setPayConfirmToken] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('pay_confirm') || '';
+  });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [draftFromRx, setDraftFromRx] = useState(null);
 
@@ -61,6 +66,20 @@ export default function App() {
       <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] text-[#011F4B]/60 text-sm">
         Initializing VERALICA ERP...
       </div>
+    );
+  }
+
+  if (payConfirmToken) {
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <PaymentConfirm
+          token={payConfirmToken}
+          onDone={() => {
+            setPayConfirmToken('');
+            window.history.replaceState({}, '', window.location.pathname);
+          }}
+        />
+      </Suspense>
     );
   }
 

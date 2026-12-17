@@ -12,3 +12,4 @@ server/uploads/
 
 .vercel
 .env*
+.env*.local

@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { db, parseWorkspace, isPostgres } from '../db.js';
 import { requireAuth, requireRole, requireWorkspace } from '../auth.js';
 import { broadcastWorkspaceUpdate, broadcastPlatformUpdate } from '../events.js';
+import { decryptRow } from '../crypto.js';
+import { buildStructuredCsv } from '../csv.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -191,14 +193,17 @@ router.get('/backup', requireRole('owner', 'super_admin'), async (req, res) => {
     db.all('SELECT * FROM invoice_payments WHERE workspace_id = ?', [wid]),
   ]);
 
+  const decryptedPatients = patients.map((p) => decryptRow(p, ['phone', 'email', 'address', 'allergies', 'medical_history'], wid));
+  const decryptedPrescriptions = prescriptions.map((pr) => decryptRow(pr, ['diagnosis', 'vitals', 'notes'], wid));
+
   res.json({
     exported_at: new Date().toISOString(),
     workspace: req.workspace,
     counts: {
       users: users.length,
-      patients: patients.length,
+      patients: decryptedPatients.length,
       appointments: appointments.length,
-      prescriptions: prescriptions.length,
+      prescriptions: decryptedPrescriptions.length,
       suppliers: suppliers.length,
       inventory: inventory.length,
       purchase_orders: purchase_orders.length,
@@ -207,9 +212,9 @@ router.get('/backup', requireRole('owner', 'super_admin'), async (req, res) => {
     },
     data: {
       users,
-      patients,
+      patients: decryptedPatients,
       appointments,
-      prescriptions,
+      prescriptions: decryptedPrescriptions,
       prescription_items,
       suppliers,
       inventory,
@@ -221,6 +226,133 @@ router.get('/backup', requireRole('owner', 'super_admin'), async (req, res) => {
       invoice_payments,
     },
   });
+});
+
+router.get('/export-csv', requireRole('owner', 'super_admin'), async (req, res) => {
+  const wid = req.workspaceId;
+  const type = String(req.query.type || 'all').toLowerCase();
+
+  const [rawPatients, appointments, inventory, suppliers, invoices, users] = await Promise.all([
+    type === 'all' || type === 'patients' ? db.all('SELECT * FROM patients WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+    type === 'all' || type === 'appointments' ? db.all('SELECT * FROM appointments WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+    type === 'all' || type === 'inventory' ? db.all('SELECT * FROM inventory WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+    type === 'all' || type === 'suppliers' ? db.all('SELECT * FROM suppliers WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+    type === 'all' || type === 'invoices' ? db.all('SELECT * FROM invoices WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+    type === 'all' ? db.all('SELECT id, name, email, role, staff_role, specialization, phone, active, created_at FROM users WHERE workspace_id = ? ORDER BY id ASC', [wid]) : [],
+  ]);
+
+  const patients = rawPatients.map((p) => decryptRow(p, ['phone', 'email', 'address', 'allergies', 'medical_history'], wid));
+
+  const sections = [];
+  if (type === 'all' || type === 'patients') {
+    sections.push({
+      title: 'PATIENTS',
+      columns: [
+        { key: 'patient_code', label: 'Patient Code' },
+        { key: 'name', label: 'Name' },
+        { key: 'gender', label: 'Gender' },
+        { key: 'dob', label: 'DOB' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'email', label: 'Email' },
+        { key: 'blood_group', label: 'Blood Group' },
+        { key: 'address', label: 'Address' },
+        { key: 'allergies', label: 'Allergies' },
+        { key: 'medical_history', label: 'Medical History' },
+        { key: 'created_at', label: 'Created At' },
+      ],
+      rows: patients,
+    });
+  }
+  if (type === 'all' || type === 'appointments') {
+    sections.push({
+      title: 'APPOINTMENTS',
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'patient_id', label: 'Patient ID' },
+        { key: 'doctor_id', label: 'Doctor ID' },
+        { key: 'appointment_date', label: 'Date' },
+        { key: 'appointment_time', label: 'Time' },
+        { key: 'reason', label: 'Reason' },
+        { key: 'status', label: 'Status' },
+        { key: 'notes', label: 'Notes' },
+      ],
+      rows: appointments,
+    });
+  }
+  if (type === 'all' || type === 'inventory') {
+    sections.push({
+      title: 'INVENTORY',
+      columns: [
+        { key: 'sku', label: 'SKU' },
+        { key: 'name', label: 'Item Name' },
+        { key: 'category', label: 'Category' },
+        { key: 'unit', label: 'Unit' },
+        { key: 'batch_number', label: 'Batch' },
+        { key: 'expiry_date', label: 'Expiry Date' },
+        { key: 'cost_price', label: 'Cost Price' },
+        { key: 'selling_price', label: 'Selling Price' },
+        { key: 'gst_rate', label: 'GST %' },
+        { key: 'quantity', label: 'Quantity' },
+        { key: 'reorder_level', label: 'Reorder Level' },
+      ],
+      rows: inventory,
+    });
+  }
+  if (type === 'all' || type === 'suppliers') {
+    sections.push({
+      title: 'SUPPLIERS',
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'name', label: 'Supplier Name' },
+        { key: 'contact_person', label: 'Contact Person' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'email', label: 'Email' },
+        { key: 'gstin', label: 'GSTIN' },
+        { key: 'address', label: 'Address' },
+      ],
+      rows: suppliers,
+    });
+  }
+  if (type === 'all' || type === 'invoices') {
+    sections.push({
+      title: 'INVOICES',
+      columns: [
+        { key: 'invoice_number', label: 'Invoice #' },
+        { key: 'customer_name', label: 'Customer / Patient' },
+        { key: 'customer_phone', label: 'Phone' },
+        { key: 'subtotal', label: 'Subtotal' },
+        { key: 'tax_total', label: 'Tax Total' },
+        { key: 'discount', label: 'Discount' },
+        { key: 'grand_total', label: 'Grand Total' },
+        { key: 'paid_amount', label: 'Paid Amount' },
+        { key: 'payment_status', label: 'Payment Status' },
+        { key: 'payment_method', label: 'Payment Method' },
+        { key: 'created_at', label: 'Created At' },
+      ],
+      rows: invoices,
+    });
+  }
+  if (type === 'all') {
+    sections.push({
+      title: 'TEAM USERS',
+      columns: [
+        { key: 'id', label: 'ID' },
+        { key: 'name', label: 'Name' },
+        { key: 'email', label: 'Email' },
+        { key: 'role', label: 'Role' },
+        { key: 'staff_role', label: 'Staff Role' },
+        { key: 'phone', label: 'Phone' },
+        { key: 'active', label: 'Active' },
+      ],
+      rows: users,
+    });
+  }
+
+  const csv = buildStructuredCsv(sections);
+  const filename = `${req.workspace?.code || 'workspace'}-${type}-${new Date().toISOString().slice(0, 10)}.csv`;
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  res.send(csv);
 });
 
 export default router;

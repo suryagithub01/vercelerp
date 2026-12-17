@@ -110,6 +110,9 @@ router.put('/:id', async (req, res) => {
 });
 
 router.delete('/:id', async (req, res) => {
+  if (req.workspace?.features?.delete_patients === false) {
+    return res.status(403).json({ error: 'Deleting patient records is disabled in your current plan access settings.' });
+  }
   const info = await db.run('DELETE FROM patients WHERE id = ? AND workspace_id = ?', [req.params.id, req.workspaceId]);
   if (info.changes === 0) return res.status(404).json({ error: 'Patient not found' });
   res.json({ deleted: true });

@@ -106,6 +106,7 @@ export function defaultFeaturesFor(category, plan = 'Growth') {
   if (category === 'healthcare') {
     return {
       patients: true,
+      delete_patients: !isStarter,
       appointments: true,
       prescriptions: true,
       inventory: !isStarter,
@@ -213,7 +214,7 @@ export function ensureDbReady() {
 export async function initDb() {
   // Fast-path for already-migrated cloud PostgreSQL (avoids sequential DDL round-trips on cold start)
   if (isPostgres) {
-    const check = await db.get("SELECT to_regclass('public.invoice_payments') as t");
+    const check = await db.get("SELECT to_regclass('public.platform_settings') as t");
     if (check?.t) {
       return;
     }
@@ -422,6 +423,40 @@ export async function initDb() {
       created_by INTEGER REFERENCES users(id),
       created_at TEXT ${nowDefault}
     )`,
+    `CREATE TABLE IF NOT EXISTS admin_notifications (
+      id ${pk},
+      workspace_id INTEGER REFERENCES workspaces(id) ON DELETE CASCADE,
+      type TEXT NOT NULL DEFAULT 'info',
+      title TEXT NOT NULL,
+      message TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      meta_json TEXT DEFAULT '{}',
+      created_at TEXT ${nowDefault}
+    )`,
+    `CREATE TABLE IF NOT EXISTS password_resets (
+      id ${pk},
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      email TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT ${nowDefault}
+    )`,
+    `CREATE TABLE IF NOT EXISTS email_logs (
+      id ${pk},
+      workspace_id INTEGER REFERENCES workspaces(id) ON DELETE SET NULL,
+      recipient TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      event_type TEXT NOT NULL DEFAULT 'general',
+      status TEXT NOT NULL DEFAULT 'sent',
+      error_message TEXT DEFAULT '',
+      created_at TEXT ${nowDefault}
+    )`,
+    `CREATE TABLE IF NOT EXISTS platform_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT DEFAULT '',
+      updated_at TEXT ${nowDefault}
+    )`,
   ];
 
   for (const stmt of statements) {
@@ -437,6 +472,11 @@ export async function initDb() {
     ['invoices', 'returned_amount', `${num} DEFAULT 0`],
     ['users', 'staff_role', "TEXT DEFAULT ''"],
     ['users', 'permissions_json', "TEXT DEFAULT ''"],
+    ['workspaces', 'payment_ref', "TEXT DEFAULT ''"],
+    ['workspaces', 'payment_notes', "TEXT DEFAULT ''"],
+    ['workspaces', 'payment_requested_at', "TEXT DEFAULT ''"],
+    ['workspaces', 'payment_submitted_at', "TEXT DEFAULT ''"],
+    ['workspaces', 'payment_token', "TEXT DEFAULT ''"],
   ];
 
   for (const [table, col, def] of migrations) {

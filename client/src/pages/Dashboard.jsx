@@ -170,6 +170,37 @@ export default function Dashboard({ setActiveTab }) {
         </div>
       </div>
 
+      {/* Quick Actions Strip for Effortless Daily Workflows */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {(isHc
+          ? [
+              { title: 'New GST Bill / Slip', desc: 'Create clinic invoice or 80mm slip', tab: 'invoices', accent: 'border-teal-200 hover:border-teal-400 bg-teal-50/40' },
+              { title: 'Manage Patients', desc: 'Register or view patient profile', tab: 'patients', accent: 'border-sky-200 hover:border-sky-400 bg-sky-50/40' },
+              { title: 'Appointments Queue', desc: 'Book & update status via dropdown', tab: 'appointments', accent: 'border-amber-200 hover:border-amber-400 bg-amber-50/40' },
+              { title: 'CSV Export & Backup', desc: 'Download structured CSV or JSON', tab: 'settings', accent: 'border-slate-200 hover:border-slate-400 bg-white' },
+            ]
+          : [
+              { title: 'New POS GST Bill', desc: 'Fast billing & 80mm thermal slip', tab: 'invoices', accent: 'border-indigo-200 hover:border-indigo-400 bg-indigo-50/40' },
+              { title: 'Inventory & Stock', desc: 'Update SKUs, batches & prices', tab: 'inventory', accent: 'border-emerald-200 hover:border-emerald-400 bg-emerald-50/40' },
+              { title: 'Suppliers & POs', desc: 'Create purchase orders & receive', tab: 'suppliers', accent: 'border-amber-200 hover:border-amber-400 bg-amber-50/40' },
+              { title: 'CSV Export & Backup', desc: 'Download structured CSV or JSON', tab: 'settings', accent: 'border-slate-200 hover:border-slate-400 bg-white' },
+            ]
+        ).map((qa) => (
+          <button
+            key={qa.title}
+            type="button"
+            onClick={() => setActiveTab(qa.tab)}
+            className={`text-left p-4 rounded-2xl border transition cursor-pointer ${qa.accent}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-slate-900">{qa.title}</span>
+              <ArrowUpRight className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            </div>
+            <div className="text-[11px] text-slate-500 mt-1">{qa.desc}</div>
+          </button>
+        ))}
+      </div>
+
       {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {statCards.map((card) => {

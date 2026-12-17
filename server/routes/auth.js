@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {
   db,
@@ -11,6 +12,13 @@ import {
 } from '../db.js';
 import { requireAuth, requireRole, requireWorkspace, signToken, resolveUserPermissions, ROLE_PRESETS } from '../auth.js';
 import { broadcastPlatformUpdate } from '../events.js';
+import {
+  getAppBaseUrl,
+  isMailerConfigured,
+  sendNewRequestAdminEmail,
+  sendPaymentSubmittedAdminEmail,
+  sendPasswordResetOtpEmail,
+} from '../mailer.js';
 
 const router = Router();
 
@@ -73,12 +81,13 @@ router.post('/register-workspace', async (req, res) => {
   else if (billing_cycle === 'Quarterly') renewalDate.setMonth(renewalDate.getMonth() + 3);
   else renewalDate.setMonth(renewalDate.getMonth() + 1);
 
+  const paymentToken = crypto.randomBytes(16).toString('hex');
   const wsId = await db.insert(
     `INSERT INTO workspaces (
       code, name, subtitle, category, plan, status, owner_name, owner_email, phone, address, gstin,
       currency_symbol, default_consultation_fee, billing_cycle, package_price, renewal_date, subscription_status,
-      features_json, custom_categories_json, custom_units_json
-    ) VALUES (?, ?, ?, ?, ?, 'suspended', ?, ?, ?, ?, ?, '₹', ?, ?, ?, ?, 'pending', ?, ?, ?)`,
+      payment_token, features_json, custom_categories_json, custom_units_json
+    ) VALUES (?, ?, ?, ?, ?, 'suspended', ?, ?, ?, ?, ?, '₹', ?, ?, ?, ?, 'pending', ?, ?, ?, ?)`,
     [
       code,
       name.trim(),
@@ -94,6 +103,7 @@ router.post('/register-workspace', async (req, res) => {
       billing_cycle,
       PLAN_PRICES[plan] || 2499,
       renewalDate.toISOString().slice(0, 10),
+      paymentToken,
       JSON.stringify(defaultFeaturesFor(category, plan)),
       JSON.stringify(defaultCategoriesFor(category)),
       JSON.stringify(defaultUnitsFor(category)),
@@ -115,6 +125,20 @@ router.post('/register-workspace', async (req, res) => {
   );
 
   const workspace = parseWorkspace(await db.get('SELECT * FROM workspaces WHERE id = ?', [wsId]));
+
+  await db.insert(
+    'INSERT INTO admin_notifications (workspace_id, type, title, message, meta_json) VALUES (?, ?, ?, ?, ?)',
+    [
+      wsId,
+      'new_request',
+      `New Plan Request: ${workspace.name}`,
+      `${workspace.owner_name} (${workspace.owner_email}) requested ${workspace.plan} · ${workspace.billing_cycle} (${workspace.currency_symbol}${workspace.package_price})`,
+      JSON.stringify({ code: workspace.code, plan: workspace.plan, billing_cycle: workspace.billing_cycle }),
+    ]
+  );
+
+  const adminUrl = getAppBaseUrl(req);
+  await sendNewRequestAdminEmail({ workspace, adminUrl });
   broadcastPlatformUpdate();
 
   res.status(201).json({
@@ -123,7 +147,131 @@ router.post('/register-workspace', async (req, res) => {
     name: workspace.name,
     plan: workspace.plan,
     billing_cycle: workspace.billing_cycle,
-    message: 'Your subscription request has been received! Once payment is verified and activated by our team, you can sign in with your email and password.',
+    message: 'Your subscription request has been received! Check your email for payment instructions — once verified and activated, you will receive your login credentials.',
+  });
+});
+
+router.get('/payment-request/:token', async (req, res) => {
+  const ws = await db.get(
+    'SELECT id, code, name, category, plan, billing_cycle, package_price, currency_symbol, owner_name, owner_email, subscription_status, payment_ref, payment_submitted_at FROM workspaces WHERE payment_token = ?',
+    [req.params.token]
+  );
+  if (!ws) return res.status(404).json({ error: 'Invalid or expired payment link' });
+  res.json(ws);
+});
+
+router.post('/payment-confirm/:token', async (req, res) => {
+  const { payment_ref, notes = '' } = req.body || {};
+  if (!payment_ref || !String(payment_ref).trim()) {
+    return res.status(400).json({ error: 'Transaction ID / UTR reference is required' });
+  }
+  const ws = await db.get('SELECT * FROM workspaces WHERE payment_token = ?', [req.params.token]);
+  if (!ws) return res.status(404).json({ error: 'Invalid or expired payment link' });
+
+  const cleanRef = String(payment_ref).trim();
+  const cleanNotes = String(notes || '').trim();
+  const nowIso = new Date().toISOString();
+
+  await db.run(
+    `UPDATE workspaces SET payment_ref = ?, payment_notes = ?, payment_submitted_at = ?, subscription_status = 'payment_submitted' WHERE id = ?`,
+    [cleanRef, cleanNotes, nowIso, ws.id]
+  );
+
+  const updated = parseWorkspace(await db.get('SELECT * FROM workspaces WHERE id = ?', [ws.id]));
+
+  await db.insert(
+    'INSERT INTO admin_notifications (workspace_id, type, title, message, meta_json) VALUES (?, ?, ?, ?, ?)',
+    [
+      ws.id,
+      'payment_submitted',
+      `Payment Submitted: ${updated.name}`,
+      `${updated.owner_name} submitted UTR/Ref "${cleanRef}" for ${updated.plan} (${updated.currency_symbol}${updated.package_price})`,
+      JSON.stringify({ code: updated.code, payment_ref: cleanRef }),
+    ]
+  );
+
+  await sendPaymentSubmittedAdminEmail({
+    workspace: updated,
+    paymentRef: cleanRef,
+    amount: updated.package_price,
+    notes: cleanNotes,
+    adminUrl: getAppBaseUrl(req),
+  });
+  broadcastPlatformUpdate();
+
+  res.json({
+    ok: true,
+    workspace_code: updated.code,
+    payment_ref: cleanRef,
+    message: 'Payment confirmation submitted! Our team has been notified and will email your login credentials once verified.',
+  });
+});
+
+router.post('/forgot-password', async (req, res) => {
+  const { email } = req.body || {};
+  if (!email || !String(email).trim()) {
+    return res.status(400).json({ error: 'Email address is required' });
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  const user = await db.get('SELECT id, workspace_id, name, email, active FROM users WHERE lower(email) = lower(?)', [cleanEmail]);
+
+  if (user && Number(user.active)) {
+    const otp = String(crypto.randomInt(100000, 999999));
+    const otpHash = bcrypt.hashSync(otp, 8);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+
+    await db.run('UPDATE password_resets SET used = 1 WHERE lower(email) = lower(?) AND used = 0', [cleanEmail]);
+    await db.insert(
+      'INSERT INTO password_resets (user_id, email, otp_hash, expires_at) VALUES (?, ?, ?, ?)',
+      [user.id, cleanEmail, otpHash, expiresAt]
+    );
+
+    const mailRes = await sendPasswordResetOtpEmail({ user, otp, expiresMinutes: 30 });
+    const configured = await isMailerConfigured();
+    if (!configured) {
+      console.log(`[AUTH:DEV_OTP] Password reset OTP for ${cleanEmail}: ${otp}`);
+    }
+    return res.json({
+      ok: true,
+      mailerConfigured: configured,
+      emailSent: Boolean(mailRes?.sent),
+      message: 'If an account exists with this email, a 6-digit verification code has been sent.',
+    });
+  }
+
+  res.json({
+    ok: true,
+    mailerConfigured: await isMailerConfigured(),
+    message: 'If an account exists with this email, a 6-digit verification code has been sent.',
+  });
+});
+
+router.post('/reset-password', async (req, res) => {
+  const { email, otp, new_password } = req.body || {};
+  if (!email || !otp || !new_password) {
+    return res.status(400).json({ error: 'Email, 6-digit code, and new password are required' });
+  }
+  if (String(new_password).length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters' });
+  }
+
+  const cleanEmail = String(email).trim().toLowerCase();
+  const resetRow = await db.get(
+    'SELECT * FROM password_resets WHERE lower(email) = lower(?) AND used = 0 ORDER BY id DESC LIMIT 1',
+    [cleanEmail]
+  );
+
+  if (!resetRow || new Date(resetRow.expires_at) < new Date() || !bcrypt.compareSync(String(otp).trim(), resetRow.otp_hash)) {
+    return res.status(400).json({ error: 'Invalid or expired verification code' });
+  }
+
+  const newHash = bcrypt.hashSync(String(new_password), 10);
+  await db.run('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, resetRow.user_id]);
+  await db.run('UPDATE password_resets SET used = 1 WHERE id = ?', [resetRow.id]);
+
+  res.json({
+    ok: true,
+    message: 'Password updated successfully! You can now sign in with your new password.',
   });
 });
 

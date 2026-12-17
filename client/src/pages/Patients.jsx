@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Plus, Search, Eye, Pencil, Trash2, HeartPulse, Phone, MapPin } from 'lucide-react';
 import { api, getCachedApi } from '../api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import Modal from '../components/Modal.jsx';
 
 const EMPTY_FORM = {
@@ -16,6 +17,8 @@ const EMPTY_FORM = {
 };
 
 export default function Patients() {
+  const { workspace } = useAuth();
+  const canDeletePatients = workspace?.features?.delete_patients !== false;
   const [patients, setPatients] = useState(() => getCachedApi('/patients') || []);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -166,13 +169,15 @@ export default function Patients() {
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button
-                        onClick={() => handleDelete(p.id)}
-                        className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      {canDeletePatients && (
+                        <button
+                          onClick={() => handleDelete(p.id)}
+                          className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 cursor-pointer"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

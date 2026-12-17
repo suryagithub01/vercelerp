@@ -147,9 +147,17 @@ export default function Appointments() {
                   </td>
                   <td className="px-5 py-3.5 text-xs text-slate-700 max-w-xs">{a.reason || 'General Consultation'}</td>
                   <td className="px-5 py-3.5">
-                    <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${STATUS_BADGE[a.status]}`}>
-                      {a.status.replace('_', ' ')}
-                    </span>
+                    <select
+                      value={a.status}
+                      onChange={(e) => updateStatus(a.id, e.target.value)}
+                      aria-label={`Status for ${a.patient_name}`}
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase border border-transparent cursor-pointer focus:outline-none focus:ring-2 focus:ring-teal-500 ${STATUS_BADGE[a.status] || 'bg-slate-100 text-slate-700'}`}
+                    >
+                      <option value="scheduled">Scheduled</option>
+                      <option value="checked_in">Checked In</option>
+                      <option value="completed">Completed</option>
+                      <option value="cancelled">Cancelled</option>
+                    </select>
                   </td>
                   <td className="px-5 py-3.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1">

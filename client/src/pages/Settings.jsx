@@ -44,7 +44,31 @@ export default function Settings() {
     phone: '',
   });
   const [downloadingBackup, setDownloadingBackup] = useState(false);
+  const [downloadingCsv, setDownloadingCsv] = useState(false);
+  const [csvType, setCsvType] = useState('all');
   const [error, setError] = useState('');
+
+  const handleDownloadCsv = async () => {
+    setDownloadingCsv(true);
+    try {
+      const token = localStorage.getItem('medbiz_token');
+      const res = await fetch(`/api/settings/export-csv?type=${encodeURIComponent(csvType)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('Failed to export CSV');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${workspace?.code || 'workspace'}-${csvType}-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setDownloadingCsv(false);
+    }
+  };
 
   const handleDownloadBackup = async () => {
     setDownloadingBackup(true);
@@ -603,7 +627,7 @@ export default function Settings() {
               Download a complete JSON snapshot of your invoices, stock, suppliers, Khata payments, and records anytime for offline safekeeping.
             </p>
           </div>
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleDownloadBackup}
               disabled={downloadingBackup}
@@ -611,6 +635,26 @@ export default function Settings() {
             >
               <Download className="w-4 h-4" />
               {downloadingBackup ? 'Preparing Backup...' : 'Download Workspace Backup (.json)'}
+            </button>
+            <select
+              value={csvType}
+              onChange={(e) => setCsvType(e.target.value)}
+              className="px-2.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold bg-white"
+            >
+              <option value="all">All Data (Structured CSV)</option>
+              {isHc && <option value="patients">Patients CSV</option>}
+              {isHc && <option value="appointments">Appointments CSV</option>}
+              <option value="inventory">Inventory CSV</option>
+              <option value="invoices">Invoices CSV</option>
+              <option value="suppliers">Suppliers CSV</option>
+            </select>
+            <button
+              onClick={handleDownloadCsv}
+              disabled={downloadingCsv}
+              className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              {downloadingCsv ? 'Exporting CSV...' : 'Download Structured CSV (.csv)'}
             </button>
           </div>
         </div>

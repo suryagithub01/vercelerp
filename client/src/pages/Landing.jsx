@@ -201,13 +201,14 @@ export default function Landing({ onOpenLogin }) {
           </a>
 
           <nav className="hidden lg:flex items-center gap-7 text-sm font-medium tracking-[0.01em] text-[#011F4B]/70">
-            <a href={MAIN_SITE_URL} className="hover:text-[#011F4B] transition inline-flex items-center gap-1">
-              VERALICA Home <ExternalLink className="w-3 h-3 text-[#06C1A6]" />
-            </a>
+            <a href="#how-it-works" className="hover:text-[#011F4B] transition">How It Works</a>
             <a href="#solutions" className="hover:text-[#011F4B] transition">Solutions</a>
             <a href="#advantage" className="hover:text-[#011F4B] transition">Advantage</a>
             <a href="#pricing" className="text-[#011F4B] font-semibold border-b-2 border-[#06C1A6] pb-0.5">
               Pricing & Plans
+            </a>
+            <a href={MAIN_SITE_URL} className="hover:text-[#011F4B] transition inline-flex items-center gap-1 text-xs">
+              VERALICA <ExternalLink className="w-3 h-3 text-[#06C1A6]" />
             </a>
           </nav>
 
@@ -253,45 +254,133 @@ export default function Landing({ onOpenLogin }) {
         )}
       </header>
 
-      {/* Light-First Institutional Hero matching VERALICA */}
-      <section className="relative overflow-hidden bg-[#F7F8FA] bg-architectural-grid border-b border-[#011F4B]/6">
-        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#06C1A6]/10 blur-3xl" />
+      {/* Split Hero + Live Workspace Preview matching Figma Redesign */}
+      <section className="relative overflow-hidden bg-white bg-architectural-grid border-b border-[#011F4B]/6">
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#06C1A6]/12 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-[#011F4B]/6 blur-3xl" />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#011F4B]/10 shadow-xs mb-6">
-            <span className="w-2 h-2 rounded-full bg-[#06C1A6]" />
-            <span className="font-mono font-semibold uppercase tracking-[0.14em] sm:tracking-[0.18em] text-[10px] sm:text-[11px] text-[#011F4B]">
-              Cloud ERP · Healthcare & Business Retail · Part of VERALICA
-            </span>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 grid lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-7 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E6FBF7] border border-[#06C1A6]/25 mb-5">
+              <span className="w-2 h-2 rounded-full bg-[#06C1A6]" />
+              <span className="font-mono font-semibold uppercase tracking-[0.14em] text-[10px] sm:text-[11px] text-[#011F4B]">
+                Cloud ERP · Healthcare &amp; Business Retail
+              </span>
+            </div>
+
+            <h1 className="font-display font-extrabold tracking-[-0.025em] leading-[1.06] text-4xl sm:text-5xl lg:text-[3.25rem] text-[#011F4B]">
+              One Clean Workspace for{' '}
+              <span className="bg-gradient-to-r from-[#011F4B] via-[#023877] to-[#06998A] bg-clip-text text-transparent">
+                Your Clinic or Store.
+              </span>
+            </h1>
+
+            <p className="mt-4 text-base sm:text-lg leading-relaxed text-[#011F4B]/72 max-w-lg mx-auto lg:mx-0">
+              Manage patients, stock, GST bills, and thermal slips in one fast, white-labeled workspace.
+            </p>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+              <a
+                href="#pricing"
+                onClick={() => setCategory('business')}
+                className="px-6 py-3.5 rounded-xl bg-[#011F4B] hover:bg-[#023877] text-white font-semibold uppercase tracking-[0.12em] text-xs inline-flex items-center gap-2.5 shadow-[0_12px_28px_-10px_rgba(1,31,75,0.45)] transition"
+              >
+                Choose Your Plan <ArrowRight className="w-4 h-4 text-[#06C1A6]" />
+              </a>
+              <a
+                href="#how-it-works"
+                className="px-6 py-3.5 rounded-xl bg-[#E6FBF7] hover:bg-[#d2f7ef] text-[#011F4B] font-semibold uppercase tracking-[0.12em] text-xs inline-flex items-center gap-2 transition"
+              >
+                See How It Works
+              </a>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center lg:justify-start gap-5 text-xs font-semibold text-[#011F4B]/70">
+              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6]" /> 5-Minute Setup</span>
+              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6]" /> 100% Your Brand</span>
+              <span className="inline-flex items-center gap-1.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6]" /> Gmail &amp; UPI Ready</span>
+            </div>
           </div>
 
-          <h1 className="font-display font-extrabold tracking-[-0.025em] leading-[1.06] text-4xl sm:text-5xl lg:text-[3.5rem] text-[#011F4B] max-w-4xl mx-auto">
-            Driven by Vision.{' '}
-            <span className="bg-gradient-to-r from-[#011F4B] via-[#023877] to-[#06998A] bg-clip-text text-transparent">
-              Built for Operations.
-            </span>
-          </h1>
+          <div className="lg:col-span-5">
+            <div className="rounded-3xl bg-[#011F4B] text-white p-6 sm:p-7 shadow-2xl border border-white/10">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#06C1A6]">
+                  Live Workspace Preview
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-semibold text-white/80">
+                  Zero Clutter
+                </span>
+              </div>
+              <h3 className="text-lg font-bold text-white mb-4">Today at a Glance</h3>
 
-          <p className="mt-5 text-base sm:text-lg leading-relaxed text-[#011F4B]/72 max-w-2xl mx-auto">
-            Dedicated, 100% white-labeled cloud ERP workspaces for Healthcare Clinics and Business Retailers—complete with your own brand logo, GST Tax Invoices, 80mm POS Slips, and custom Prescriptions.
-          </p>
+              <div className="grid grid-cols-3 gap-2.5 mb-5">
+                <div className="p-3 rounded-xl bg-white/8 border border-white/10">
+                  <div className="text-[10px] text-slate-300">Revenue</div>
+                  <div className="text-base font-extrabold text-white mt-0.5">₹48,250</div>
+                </div>
+                <div className="p-3 rounded-xl bg-white/8 border border-white/10">
+                  <div className="text-[10px] text-slate-300">Queue</div>
+                  <div className="text-base font-extrabold text-[#06C1A6] mt-0.5">14 Active</div>
+                </div>
+                <div className="p-3 rounded-xl bg-white/8 border border-white/10">
+                  <div className="text-[10px] text-slate-300">Stock Alerts</div>
+                  <div className="text-base font-extrabold text-amber-300 mt-0.5">3 Items</div>
+                </div>
+              </div>
 
-          <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-            <a
-              href="#pricing"
-              onClick={() => setCategory('business')}
-              className="px-6 py-3.5 rounded-xl bg-[#011F4B] hover:bg-[#023877] text-white font-semibold uppercase tracking-[0.12em] text-xs inline-flex items-center gap-2.5 shadow-[0_12px_28px_-10px_rgba(1,31,75,0.45)] transition"
-            >
-              Business Retailer Plans <ArrowRight className="w-4 h-4 text-[#06C1A6]" />
+              <div className="flex flex-wrap gap-2 mb-5">
+                <span className="px-3 py-1.5 rounded-full bg-[#06C1A6] text-[#011F4B] text-xs font-bold">+ New GST Bill</span>
+                <span className="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-semibold">+ Add Patient</span>
+                <span className="px-3 py-1.5 rounded-full bg-white/10 text-white text-xs font-semibold">+ Receive Stock</span>
+              </div>
+
+              <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+                <span>1-Click CSV &amp; JSON Backups</span>
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="font-bold text-[#06C1A6] hover:underline cursor-pointer"
+                >
+                  Sign In →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Seamless 3-Step Onboarding */}
+      <section id="how-it-works" className="py-14 sm:py-16 bg-[#F7F8FA] border-b border-[#011F4B]/6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-9">
+            <div>
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#06C1A6] mb-1.5">
+                Seamless 3-Step Onboarding
+              </div>
+              <h2 className="font-display font-bold tracking-[-0.02em] text-2xl sm:text-3xl text-[#011F4B]">
+                Go Live in Minutes — Zero Guesswork
+              </h2>
+            </div>
+            <a href="#pricing" className="text-xs font-bold text-[#011F4B] hover:text-[#06C1A6] uppercase tracking-wider">
+              Start Step 1 Now →
             </a>
-            <a
-              href="#pricing"
-              onClick={() => setCategory('healthcare')}
-              className="px-6 py-3.5 rounded-xl bg-white border border-[#011F4B]/15 hover:border-[#011F4B]/35 text-[#011F4B] font-semibold uppercase tracking-[0.12em] text-xs inline-flex items-center gap-2.5 transition"
-            >
-              Healthcare Clinic Plans <ArrowRight className="w-4 h-4 text-[#06C1A6]" />
-            </a>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-5">
+            {[
+              ['01', 'Pick a Plan', 'Select Healthcare or Business ERP and submit your details.'],
+              ['02', 'Pay & Confirm UTR', 'Pay via UPI or link from your email and submit your UTR.'],
+              ['03', 'Get ID & Password', 'Receive your login details by email and start right away.'],
+            ].map(([num, title, desc]) => (
+              <div key={num} className="bg-white rounded-2xl border border-[#011F4B]/10 p-6 shadow-xs">
+                <span className="inline-block px-3 py-1 rounded-full bg-[#E6FBF7] text-[#011F4B] text-[11px] font-bold uppercase tracking-wider mb-3">
+                  Step {num}
+                </span>
+                <h3 className="text-lg font-bold text-[#011F4B] mb-1.5">{title}</h3>
+                <p className="text-xs sm:text-sm text-[#011F4B]/70 leading-relaxed">{desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -299,15 +388,12 @@ export default function Landing({ onOpenLogin }) {
       {/* Two Dedicated Categories */}
       <section id="solutions" className="py-16 sm:py-20 bg-white border-b border-[#011F4B]/6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#06C1A6] mb-2">
-              Dedicated Workspace Architecture
-            </div>
+          <div className="text-center max-w-xl mx-auto mb-10">
             <h2 className="font-display font-bold tracking-[-0.02em] text-3xl sm:text-4xl text-[#011F4B]">
-              Two Specialized Systems. Zero Clutter.
+              Two Systems. Zero Clutter.
             </h2>
-            <p className="text-sm sm:text-base text-[#011F4B]/70 mt-3">
-              Healthcare clinics never see retail clutter, and retail businesses never see medical terminology. Every workspace is strictly isolated.
+            <p className="text-sm sm:text-base text-[#011F4B]/70 mt-2">
+              Clinics see only healthcare tools. Stores see only retail tools.
             </p>
           </div>
 
@@ -316,15 +402,15 @@ export default function Landing({ onOpenLogin }) {
               <div className="w-12 h-12 rounded-2xl bg-[#011F4B] text-[#06C1A6] flex items-center justify-center mb-5">
                 <Stethoscope className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-[#011F4B]">Healthcare & Clinic ERP</h3>
+              <h3 className="text-xl font-bold text-[#011F4B]">Healthcare &amp; Clinic ERP</h3>
               <p className="text-sm text-[#011F4B]/70 mt-1 mb-5">
-                Built for solo doctors, multi-specialty clinics, and clinics with in-house pharmacies.
+                For doctors, clinics, and in-house pharmacies.
               </p>
               <ul className="space-y-2.5 text-sm text-[#011F4B]/85 mb-6">
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Patient Registry, Allergies & Visit History</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Appointments Scheduler & Check-In Queue</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Customizable Printed Prescriptions (with or without Pharmacy)</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Clinic GST Bills & 80mm Patient Receipt Slips</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Patient Profiles &amp; Visit History</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Appointments &amp; Status Queue</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Custom Printed Rx &amp; Pharmacy Stock</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> GST Bills &amp; 80mm Patient Slips</li>
               </ul>
               <a
                 href="#pricing"
@@ -339,15 +425,15 @@ export default function Landing({ onOpenLogin }) {
               <div className="w-12 h-12 rounded-2xl bg-[#011F4B] text-[#06C1A6] flex items-center justify-center mb-5">
                 <Store className="w-6 h-6" />
               </div>
-              <h3 className="text-xl font-bold text-[#011F4B]">Business & Retailer Stock ERP</h3>
+              <h3 className="text-xl font-bold text-[#011F4B]">Business &amp; Retailer ERP</h3>
               <p className="text-sm text-[#011F4B]/70 mt-1 mb-5">
-                Built for retail shops, supermarkets, electronics stores, apparel, hardware, and wholesalers.
+                For retail stores, supermarkets, and wholesalers.
               </p>
               <ul className="space-y-2.5 text-sm text-[#011F4B]/85 mb-6">
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Unlimited Products with Custom Categories & Units</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Fast POS Billing with Auto Stock Deduction</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Full A4 GST Tax Invoices (CGST/SGST/HSN) & 80mm Slips</li>
-                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Suppliers, Purchase Orders & Stock Audit Ledger</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Products, Categories &amp; Barcodes</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Fast POS Billing &amp; Auto Stock</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> A4 GST Invoices &amp; 80mm Slips</li>
+                <li className="flex items-center gap-2.5"><CheckCircle2 className="w-4 h-4 text-[#06C1A6] shrink-0" /> Suppliers, POs &amp; CSV Backups</li>
               </ul>
               <a
                 href="#pricing"
@@ -364,41 +450,38 @@ export default function Landing({ onOpenLogin }) {
       {/* Dark Navy VERALICA Advantage Section */}
       <section id="advantage" className="py-16 sm:py-20 bg-[#011F4B] bg-architectural-grid-dark text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-12">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#06C1A6] mb-2">
-              The VERALICA Advantage
-            </div>
+          <div className="max-w-2xl mb-10">
             <h2 className="font-display font-bold tracking-[-0.02em] text-3xl sm:text-4xl text-white">
-              Enterprise-Grade Governance. 100% Your Brand.
+              Your Brand. Zero Compromise.
             </h2>
           </div>
 
           <div className="grid sm:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
               <div className="w-10 h-10 rounded-xl bg-[#06C1A6]/15 text-[#06C1A6] flex items-center justify-center">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <h3 className="font-bold text-white">100% White-Label Prints</h3>
               <p className="text-sm text-white/70 leading-relaxed">
-                Upload your logo and select your brand palette. Your GST invoices, 80mm slips, and prescriptions display only your brand identity.
+                Every invoice, slip, and Rx shows only your logo and colors.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
               <div className="w-10 h-10 rounded-xl bg-[#06C1A6]/15 text-[#06C1A6] flex items-center justify-center">
                 <Printer className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-white">GST Invoices & 80mm Slips</h3>
+              <h3 className="font-bold text-white">GST Invoices &amp; 80mm Slips</h3>
               <p className="text-sm text-white/70 leading-relaxed">
-                Print compliant A4 GST tax invoices with CGST/SGST splits & HSN codes, or instant 80mm thermal counter receipts in one click.
+                Print A4 CGST/SGST invoices or 80mm counter receipts in 1 click.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+            <div className="p-6 rounded-2xl bg-white/5 border border-white/10 space-y-2.5">
               <div className="w-10 h-10 rounded-xl bg-[#06C1A6]/15 text-[#06C1A6] flex items-center justify-center">
                 <Sliders className="w-5 h-5" />
               </div>
-              <h3 className="font-bold text-white">Live Sync & Responsive</h3>
+              <h3 className="font-bold text-white">Live Sync &amp; Easy Backups</h3>
               <p className="text-sm text-white/70 leading-relaxed">
-                Customize categories, units, and team roles on the fly. Real-time backend sync across desktop, tablet, and mobile devices.
+                Works on desktop, tablet, and mobile with 1-click CSV &amp; JSON backups.
               </p>
             </div>
           </div>
@@ -408,15 +491,12 @@ export default function Landing({ onOpenLogin }) {
       {/* Self-Service Pricing Section */}
       <section id="pricing" className="py-16 sm:py-24 bg-[#F7F8FA]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-10">
-            <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-[#06C1A6] mb-2">
-              Self-Service Onboarding
-            </div>
+          <div className="text-center max-w-xl mx-auto mb-8">
             <h2 className="font-display font-bold tracking-[-0.02em] text-3xl sm:text-4xl text-[#011F4B]">
-              Choose Your Category & Plan
+              Simple Plans
             </h2>
             <p className="text-sm text-[#011F4B]/70 mt-2">
-              Transparent pricing. Instant workspace activation as soon as you complete checkout.
+              Pick your category and billing cycle.
             </p>
           </div>
 
@@ -541,7 +621,7 @@ export default function Landing({ onOpenLogin }) {
             <div className="max-w-md space-y-3">
               <VeralicaLockup dark={true} showErpBadge={true} />
               <p className="text-xs text-white/70 leading-relaxed">
-                Strategy-led digital marketing, brand architecture, and enterprise cloud ERP software partnering with ambitious healthcare clinics and retail businesses worldwide.
+                Simple, white-labeled cloud ERP for healthcare clinics and retail businesses.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-white/75">
